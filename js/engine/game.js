@@ -37,7 +37,7 @@
           character:roster[(this.selection+i)%roster.length],carry:null,cooldown:0,buffs:{},slow:0,grace:0,
           face:1,moving:false,walk:0})),
         items:F.items.filter(i=>i.enabled!==false).map(i=>({...i,status:i.readyAt>0?"cooking":"available",wait:i.readyAt})),
-        winds:[],flashes:[],events:[],toast:null,wood:null,woodCount:0
+        winds:[],flashes:[],events:[],toast:null,wood:null,woodCount:0,eggFound:[],eggInside:{}
       };
       this.schedule=F.events.filter(e=>e.enabled!==false).flatMap(event=>event.starts.map(start=>({event,start,triggered:false}))).sort((a,b)=>a.start-b.start);
       for(const module of F.obstacles.filter(o=>o.enabled!==false))this.run(module,()=>module.update?.(this,0));
@@ -45,7 +45,7 @@
     }
     setMode(n){if(this.state.phase==="ready"){this.mode=n;this.reset();}}
     cycle(){if(this.state.phase==="ready"){this.selection=(this.selection+1)%this.roster.length;this.reset();}}
-    start(){this.reset();this.state.phase="playing";this.notify("走到饺子摊前取菜，送回中央餐桌",4);this.emit("round:start");this.emit("state:change");}
+    start(){this.reset();this.state.phase="playing";this.notify("走到饺子摊前取菜，送到任意一张餐桌",4);this.emit("round:start");this.emit("state:change");}
     pause(){if(this.state.phase!=="playing")return;this.keys.clear();this.state.phase="paused";this.emit("state:change");}
     resume(){if(this.state.phase!=="paused")return;this.keys.clear();this.state.phase="playing";this.emit("state:change");}
     finish(won){
@@ -79,16 +79,17 @@
       if(!length)return;
       if(x)p.face=Math.sign(x);
       const weather=this.state.events.reduce((v,e)=>v*(e.def.rules?.speed||1),1);
-      const speed=F.level.speed*(p.carry?F.level.carrySpeed:1)*(p.slow>0?.4:1)*(p.buffs.haste?.factor||1)*weather;
+      const speed=F.level.speed*(p.carry?F.level.carrySpeed:1)*(p.slow>0?(p.slowFactor??0.4):1)*(p.buffs.haste?.factor||1)*weather;
       const step=speed*dt/length;
       if(this.canStand(p.x+x*step,p.y))p.x+=x*step;
       if(this.canStand(p.x,p.y+y*step))p.y+=y*step;
       p.walk+=dt*speed*.15;
     }
     serve(p){
-      const s=this.state,t=F.level.table;
+      const s=this.state;
       if(p.carry){
-        if(Math.hypot((p.x-t.x)/t.reachX,(p.y-t.y)/t.reachY)>1)return;
+        const t=F.level.tables.find(t=>Math.hypot((p.x-t.x)/t.reachX,(p.y-t.y)/t.reachY)<=1);
+        if(!t)return;
         const item=s.items.find(i=>i.id===p.carry);
         p.carry=null;item.status="served";s.served++;
         this.notify(item.name+"已上桌！  "+s.served+" / "+s.items.length);
@@ -128,6 +129,19 @@
         this.emit("player:step",{player:p,dt});
       }
       for(const o of F.obstacles){if(o.enabled!==false&&!this.disabled.has(o))this.run(o,()=>o.update?.(this,dt));}
+      for(const egg of F.easterEggs){
+        if(egg.enabled===false)continue;
+        const found=s.eggFound.includes(egg.id);
+        if(found&&egg.once!==false)continue;
+        const inside=s.players.some(p=>Math.hypot(p.x-egg.x,p.y-egg.y)<(egg.radius||24));
+        if(inside&&!s.eggInside[egg.id]){
+          const player=s.players.find(p=>Math.hypot(p.x-egg.x,p.y-egg.y)<(egg.radius||24));
+          if(!found)s.eggFound.push(egg.id);
+          this.run(egg,()=>egg.effect?.(this,player));
+          this.emit("easter:found",{player,egg});
+        }
+        s.eggInside[egg.id]=inside;
+      }
     }
   }
   F.Game=Game;

@@ -26,7 +26,7 @@
   const set=(el,v)=>{v=String(v);if(el.textContent!==v)el.textContent=v;};
   const fmt=n=>{const whole=Math.ceil(Math.max(0,n));return String(Math.floor(whole/60)).padStart(2,"0")+":"+String(whole%60).padStart(2,"0");};
   const create=(tag,cl,txt)=>{const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el;};
-  const art=(id,cl,w=48,h=44)=>{const el=create("canvas",cl);el.width=w;el.height=h;el.setAttribute("aria-hidden","true");F.art.icon(el,id);return el;};
+  const art=(id,cl,w=48,h=44,palette)=>{const el=create("canvas",cl);el.width=w;el.height=h;el.setAttribute("aria-hidden","true");F.art.icon(el,id,palette);return el;};
   const keycaps=keys=>'<span class="keycap-pack">'+keys.map(k=>'<kbd>'+k+'</kbd>').join("")+'</span>';
   function keyGroup(n){
     return '<div class="key-group"><span class="key-hint"><small>'+n+'P</small>'+keycaps(n===1?["W","A","S","D"]:["↑","←","↓","→"])+' 移动</span><span class="key-hint">'+keycaps(n===1?["空格"]:["Enter"])+' 技能</span></div>';
@@ -46,7 +46,7 @@
       const c=p.character,skill=F.skills[c.skill];
       const row=create("div","player-row"),top=create("div","player-info"),text=create("div"),name=create("div","player-name");
       name.append(create("span","player-badge "+(p.slot===2?"two":""),p.slot+"P"),document.createTextNode(c.name+" · "+c.role));
-      text.append(name,create("div","player-note",skill.hint));top.append(art(c.art,"portrait",36,38),text);
+      text.append(name,create("div","player-note",skill.hint));top.append(art(c.art,"portrait",36,38,c.palette),text);
       const line=create("div","skill-line"),mark=create("span");mark.innerHTML=svg(c.skill);
       const status=create("b");line.append(mark,document.createTextNode(skill.name),status);row.append(top,line);
       if(s.players.length===1){const foot=create("div","skill-foot");foot.innerHTML='<span><kbd>空格</kbd> 发动技能</span>';foot.append(create("span","","冷却 "+skill.cooldown+" 秒"));row.append(foot);}
@@ -54,7 +54,7 @@
       return status;
     });
     $("key-hints").innerHTML=keyGroup(1)+(game.mode===2?keyGroup(2):"")+escapeHint;
-    document.querySelector(".subtext").textContent=s.items.length===3?"把三份开席物品带回中央餐桌":"把 "+s.items.length+" 份开席物品带回中央餐桌";
+    document.querySelector(".subtext").textContent="把 "+s.items.length+" 份开席物品送到任意一张餐桌";
   }
   function sync(){
     const s=game.state,phase=s.phase,isReady=phase==="ready",paused=phase==="paused",end=["won","lost"].includes(phase);
@@ -89,7 +89,7 @@
     const primary=phase==="playing"?"暂停游戏":paused?"继续游戏":end?"再开一席":"开始游戏";
     set($("primary-label"),primary);
     const mainIcon=$("primary").firstElementChild,iconKey=phase==="playing"?"pause":"play";if(mainIcon.dataset.icon!==iconKey)icon(mainIcon,iconKey);
-    $("overlay").hidden=!(paused||end);
+    $("overlay").hidden=!(paused||end)||$("easter").open;
     if(paused||end){
       set($("result-title"),paused?"会场已暂停":phase==="won"?"齐活，开席！":"会场打烊啦");
       set($("result-description"),paused?"炉火和倒计时都在等你。":phase==="won"?"冬至好味齐聚一桌，趁热开席。":"收摊时间到了，再来一局备齐冬至宴吧。");
@@ -110,7 +110,7 @@
     icon($("audio").firstElementChild,audioOn?"sound":"muted");
     $("audio").ariaLabel=$("audio").title=audioOn?"关闭音效":"开启音效";$("audio").setAttribute("aria-pressed",String(audioOn));beep(660);
   };
-  for(const [event,hz] of [["round:start",440],["item:picked",660],["wood:picked",550],["skill:used",780],["obstacle:contact",180],["item:delivered",880],["event:start",990],["round:end",523]])game.on(event,()=>{beep(hz);if(event==="item:delivered"||event==="round:end")beep(hz*1.25,.18,.13);});
+  for(const [event,hz] of [["round:start",440],["item:picked",660],["wood:picked",550],["skill:used",780],["obstacle:contact",180],["item:delivered",880],["event:start",990],["easter:found",700],["round:end",523]])game.on(event,()=>{beep(hz);if(event==="item:delivered"||event==="round:end")beep(hz*1.25,.18,.13);});
   $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$("fullscreen").title="请按 F11 切换全屏";}};
   document.addEventListener("fullscreenchange",()=>{$("fullscreen").ariaLabel=$("fullscreen").title=document.fullscreenElement?"退出全屏":"全屏";});
   $("single").onclick=()=>game.setMode(1);$("double").onclick=()=>game.setMode(2);$("cycle").onclick=()=>game.cycle();
@@ -120,9 +120,20 @@
   $("help").onclick=()=>{returnToPlay=game.state.phase==="playing";if(returnToPlay)game.pause();$("guide").showModal();};
   $("help-close").onclick=$("help-ok").onclick=()=>$("guide").close();
   $("guide").addEventListener("close",()=>{if(returnToPlay&&document.hasFocus())game.resume();returnToPlay=false;});
+  let easterReturn=false;
+  game.on("easter:found",(game,{egg})=>{
+    easterReturn=game.state.phase==="playing";
+    if(easterReturn)game.pause();
+    set($("easter-title"),egg.title||egg.name);
+    const img=$("easter-image");img.hidden=!egg.image;if(egg.image)img.src=egg.image;
+    $("easter-lines").replaceChildren(...(egg.lines||[]).map(line=>create("p",null,line)));
+    if(!$("easter").open)$("easter").showModal();
+  });
+  $("easter-close").onclick=$("easter-ok").onclick=()=>$("easter").close();
+  $("easter").addEventListener("close",()=>{if(easterReturn&&document.hasFocus())game.resume();easterReturn=false;});
   const controls=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","Space","Enter","NumpadEnter","Escape"]);
   addEventListener("keydown",e=>{
-    if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey||$("guide").open)return;
+    if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey||$("guide").open||$("easter").open)return;
     if(e.code==="Escape"){
       if(game.state.phase==="playing"||game.state.phase==="paused"){e.preventDefault();if(!e.repeat)mainAction();}return;
     }
