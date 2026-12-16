@@ -78,3 +78,13 @@ Feast.events.push({
 5. 跑一次胜利和超时失败，两种结算均能重新开始。确认拾柴、时令和携带状态已重置。
 6. 把新机制设为关闭，再跑一次基础目标。投放前检查会场投屏的清晰度及现场键盘的多人组合键。
 
+## 更新到 GitHub
+
+在 Windows 上改完活动文件后，双击 **更新到GitHub.cmd**。脚本会提交目录里未被 Git 忽略的新增、修改和删除，再推送到当前分支跟踪的远程仓库。没有新改动时也会尝试推送，方便重试上次未成功的上传。
+
+在另一台电脑上使用时，先安装 Git，配置有仓库写权限的 GitHub 账号，并克隆 `codex/winter-solstice` 分支。提交前把不应上传的本地文件移出项目目录，或加入 `.gitignore`。
+
+如果 GitHub 提示远程分支已有新提交，在活动目录里运行 `git pull --rebase`，处理 Git 提示的冲突后，再双击更新脚本。
+
+[在 GitHub 查看活动分支](https://github.com/xshi6074-cmd/winter_soup/tree/codex/winter-solstice)
+
