@@ -1,8 +1,14 @@
 Feast.obstacles.push({
   id:"coldWind",enabled:true,
-  paths:[{x:145,y:138,rx:71,ry:23,period:15,offset:.2},
-    {x:336,y:188,rx:61,ry:30,period:18,offset:2.3},
-    {x:183,y:246,rx:53,ry:17,period:13,offset:4}],
+  paths:[{x:400,y:300,rx:120,ry:36,period:15,offset:.2},
+    {x:650,y:420,rx:110,ry:44,period:18,offset:2.3},
+    {x:300,y:520,rx:90,ry:30,period:13,offset:4}],
+  // Contact effect, easy to reskin:
+  //   {type:"slow", seconds, factor}  slow to factor × speed for seconds
+  //   {type:"push", distance}         knock the player away from the wind
+  //   onContact(game, player, wind)   fully custom, overrides the above
+  effect:{type:"slow",seconds:1.35,factor:0.4},
+  hint:"减速 1.4 秒",
   update(game){
     const s=game.state;
     s.winds=this.paths.map((path,i)=>{
@@ -16,9 +22,21 @@ Feast.obstacles.push({
       if(!wind)continue;
       player.grace=2.5;
       const blocked=Boolean(player.buffs.shield);
-      if(!blocked)player.slow=1.35;
+      if(!blocked)this.apply(game,player,wind);
       game.emit("obstacle:contact",{player,obstacle:this.id,blocked});
-      game.notify(blocked?"暖灯挡住了寒风":player.slot+"P 遇到寒风 · 减速 1.4 秒",1.4);
+      game.notify(blocked?"暖灯挡住了寒风":player.slot+"P 遇到寒风 · "+this.hint,1.4);
     }
+  },
+  apply(game,player,wind){
+    const fx=this.effect||{};
+    if(typeof fx.onContact==="function"){fx.onContact(game,player,wind);return;}
+    if(fx.type==="push"){
+      const dx=player.x-wind.x,dy=player.y-wind.y,len=Math.hypot(dx,dy)||1,step=fx.distance||26;
+      const nx=player.x+dx/len*step,ny=player.y+dy/len*step;
+      if(game.canStand(nx,ny)){player.x=nx;player.y=ny;}
+      return;
+    }
+    player.slow=fx.seconds||1.35;
+    player.slowFactor=fx.factor||0.4;
   }
 });

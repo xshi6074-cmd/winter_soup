@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const A=Feast.art,W=512,H=312;
+  const A=Feast.art,W=Feast.level.width,H=Feast.level.height;
   const snow=["#dce7eb","#d2e0e8","#cbdbe6","#bccfdf","#aec4d8"];
   function pine(g,x,y,size,seed){
     const rand=A.rand(seed);
@@ -39,6 +39,29 @@
     A.shadow(g,x,y,5,2);g.r(x-2,y-h,3,h,"#5c5150");g.r(x-2,y-h,1,h-2,"#9b7a62");g.r(x-4,y-2,7,3,"#738094");g.r(x-4,y-3,7,1,"#d3dee5");
     g.r(x-3,y-h-2,13,3,"#574c4f");g.r(x-3,y-h-3,14,2,"#e2e6df");
     A.lantern(g,x+7,y-h+2,large?.85:.65);
+  }
+  // Small snow-roofed house; flip mirrors door and window.
+  function hut(g,x,y,flip=1){
+    g.at(x,y,()=>{
+      g.e(2,1,26,5,"#9fb3c5");
+      g.r(-21,-16,42,17,"#63504a");g.r(-19,-15,38,15,"#8a6b52");
+      for(let a=-19;a<19;a+=6)g.r(a,-15,1,14,"#77604c");
+      g.r(flip>0?-14:7,-12,7,13,"#4a3a35");g.r(flip>0?-13:8,-11,5,5,"#c98d54");g.r(flip>0?-14:7,-12,7,2,"#d5ac7e");
+      g.r(flip>0?5:-12,-11,7,7,"#7a5a42");g.r(flip>0?6:-11,-10,5,5,"#f3be6d");g.r(flip>0?7:-10,-9,3,2,"#ffe4a0");
+      g.r(-23,-18,46,3,"#755248");g.r(-21,-17,42,1,"#d9a86b");
+      roof(g,0,-25,54,11);
+      A.lantern(g,flip>0?17:-17,-12,.5);
+      g.r(-17,1,34,2,"#c7d5df");
+    });
+  }
+  // Lantern string sags between two anchor points (rooflines, posts).
+  function lightString(g,x0,y0,x1,y1){
+    const n=Math.round(Math.hypot(x1-x0,y1-y0));
+    for(let i=0;i<=n;i++){
+      const t=i/n,x=Math.round(x0+(x1-x0)*t),y=Math.round(y0+(y1-y0)*t+Math.sin(t*Math.PI)*Math.min(9,n*.09));
+      g.r(x,y,1,1,"#697587");
+      if(i%26===13)A.lantern(g,x,y+2,.45);
+    }
   }
   function roof(g,x,y,width,depth){
     const w=width/2;
@@ -143,44 +166,43 @@
     const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
     const g=new A.Pixels(canvas.getContext("2d")),rand=A.rand(1222);
     g.r(0,0,W,H,"#c9dbe6");
-    for(let i=0;i<280;i++){
+    for(let i=0;i<560;i++){
       const x=rand()*W,y=rand()*H,rx=4+rand()*18;
       g.e(x,y,rx,1+rand()*3,["#c5d6e3","#cfdee7","#c4d6e2","#d4e1e8"][i%4]);
     }
-    // Paved paths meet in an octagonal plaza. Clipping keeps the tile ends irregular.
-    const path=(x,y)=>Math.abs(x-253)<15+(y/105) ||
-      (x>=92&&x<=254&&Math.abs(y-(109+(x-92)*.32))<9) ||
-      (x>=253&&x<418&&Math.abs(y-(160-(x-253)*.32))<9) ||
-      (x>252&&x<420&&Math.abs(y-(218+(x-253)*.18))<10) ||
-      (Math.pow((x-253)/61,2)+Math.pow((y-166)/34,2)<1);
+    // Paved paths: a north-south axis through the plaza, a stall street, and a branch to the side tables.
+    const path=(x,y)=>Math.abs(x-512)<15+(y>360?(y-360)/90:0) ||
+      (x>=140&&x<=884&&Math.abs(y-258)<9) ||
+      (x>=262&&x<=762&&Math.abs(y-460)<9) ||
+      (Math.pow((x-512)/95,2)+Math.pow((y-360)/42,2)<1);
     const c=g.c;
-    for(let y=28;y<H;y++){for(let x=40;x<473;x++){if(path(x,y)){g.r(x,y,1,1,"#a4b7c9");}else if(path(x,y-2)){g.r(x,y,1,1,"#b6c9d8");}}}
+    for(let y=60;y<H;y++){for(let x=30;x<W-30;x++){if(path(x,y)){g.r(x,y,1,1,"#a4b7c9");}else if(path(x,y-2)){g.r(x,y,1,1,"#b6c9d8");}}}
     c.save();c.beginPath();
-    for(let y=29;y<H;y++){let l=-1;for(let x=39;x<=474;x++){const yes=path(x,y);if(yes&&l<0)l=x;if(!yes&&l>=0){c.rect(l,y,x-l,1);l=-1;}}}
+    for(let y=61;y<H;y++){let l=-1;for(let x=29;x<=W-29;x++){const yes=path(x,y);if(yes&&l<0)l=x;if(!yes&&l>=0){c.rect(l,y,x-l,1);l=-1;}}}
     c.clip();
-    for(let y=26,j=0;y<H;y+=5,j++){
+    for(let y=58,j=0;y<H;y+=5,j++){
       for(let x=-16+(j%2)*8;x<W;x+=16){
         const tint=["#b7c7d3","#beccd7","#b0c1d0","#c4d1da","#b9c9d5"][Math.floor(rand()*5)];
         g.r(x+1,y,14,4,tint);g.r(x+2,y,11,1,"#c8d6de");if(rand()<.24)g.r(x+2,y+2,6,1,"#dbe5e8");
       }
     }c.restore();
-    for(let i=0;i<1850;i++){
+    for(let i=0;i<3700;i++){
       const x=Math.floor(rand()*W),y=Math.floor(rand()*H);if(path(x,y))continue;
       g.r(x,y,rand()>.8?3:1,1,["#e5eef1","#dde7eb","#b6cbd9","#b9cedc"][i%4]);
       if(i%21===0){g.r(x+1,y-1,2,1,"#a8bdcd");g.r(x-2,y,2,1,"#e5eef1");}
     }
-    for(const [x,y,dx,dy,count] of [[80,127,3,2,9],[331,230,3,1,8],[135,242,2,-2,8],[298,110,3,-1,7],[53,179,2,2,6]]){
+    for(const [x,y,dx,dy,count] of [[480,300,2,2,9],[560,440,3,1,8],[300,430,2,-2,8],[700,270,3,-1,7],[160,360,2,2,6],[850,380,-2,2,6]]){
       for(let k=0;k<count;k++){let a=x+k*dx+(k%2?2:-1),b=y+k*dy;g.r(a,b,2,1,"#a5bdce");g.r(a,b+1,2,1,"#e4eced");}
     }
-    // Shallow frozen pond, bordered by powder and a few reeds.
-    g.e(49,235,32,13,"#dce7e9");g.e(49,234,30,12,"#a5bdcf");g.e(50,235,28,10,"#87afc4");g.e(51,236,25,8,"#9bbfcf");
-    for(let i=0;i<18;i++){const a=(rand()-.5)*40,b=(rand()-.5)*9;g.r(50+a,235+b,3+rand()*6,1,"#bad5df");}
-    g.l(36,230,45,234,"#7ea8be");g.l(45,234,41,237,"#80adbf");g.l(45,234,55,235,"#82adbf");
-    for(let i=0;i<7;i++){let x=25+i*2,y=238+rand()*4;g.l(x,y,x-1,y-5-rand()*3,"#9a916e");}
+    // Shallow frozen pond in the south-west, bordered by powder and a few reeds.
+    g.e(140,545,32,13,"#dce7e9");g.e(140,544,30,12,"#a5bdcf");g.e(141,545,28,10,"#87afc4");g.e(142,546,25,8,"#9bbfcf");
+    for(let i=0;i<18;i++){const a=(rand()-.5)*40,b=(rand()-.5)*9;g.r(141+a,545+b,3+rand()*6,1,"#bad5df");}
+    g.l(127,540,136,544,"#7ea8be");g.l(136,544,132,547,"#80adbf");g.l(136,544,146,545,"#82adbf");
+    for(let i=0;i<7;i++){let x=116+i*2,y=548+rand()*4;g.l(x,y,x-1,y-5-rand()*3,"#9a916e");}
     // Laid-out runners at each shop entrance.
     for(const item of Feast.items){const {x,y}=item;g.p([[x-14,y-5],[x+14,y-5],[x+16,y+2],[x-16,y+2]],"#9baebc");g.r(x-13,y-4,27,5,"#b7a58f");g.r(x-11,y-3,23,1,"#d2c0a6");}
     // Reflected lantern light on the snow stays underneath the scenery.
-    for(const [x,y] of [[183,79],[309,79],[134,118],[374,119],[198,187],[301,187],[374,254],[186,289],[316,289],[56,201]]){
+    for(const [x,y] of [[470,330],[554,330],[190,292],[834,292],[270,432],[754,432],[490,540],[534,540],[350,180],[674,180]]){
       const glow=c.createRadialGradient(x+6,y-2,0,x+6,y-2,17);
       glow.addColorStop(0,"#ffe3a455");glow.addColorStop(1,"#ffe3a400");c.fillStyle=glow;c.fillRect(x-12,y-20,36,36);
     }
@@ -190,25 +212,37 @@
     const objects=[];
     const add=(x,y,fn)=>objects.push({x,y,draw:g=>fn(g,x,y)});
     const rand=A.rand(321);
-    // Evergreen borders are layered front-to-back with the actors.
-    for(let i=0;i<24;i++){const x=i*23-9,y=17+rand()*13;add(x,y,(g,x,y)=>pine(g,x,y,.7+(i%4)*.1,72+i));}
-    for(const [x,y,n] of [[9,72,1.05],[34,59,.9],[151,48,.7],[175,43,.92],[335,51,.93],[360,40,.83],[480,62,1.04],[504,84,1.25],[8,145,.93],[28,163,.82],[11,189,1.1],[490,166,1.12],[512,187,1.25],[454,173,.67],[10,276,1.16],[29,299,1.15],[56,320,1.05],[87,324,.72],[137,315,.78],[385,332,.94],[458,312,1.23],[481,320,1.08],[511,292,1.3],[482,270,.85]]){
+    // Evergreen border along the north edge, layered front-to-back with the actors.
+    for(let i=0;i<44;i++){const x=i*24-9,y=20+rand()*16;add(x,y,(g,x,y)=>pine(g,x,y,.7+(i%4)*.1,72+i));}
+    // Dense groves: the south-west grove hides an easter egg among the trees, the north-east grove fills the corner.
+    for(const [x,y,n] of [[76,452,.95],[112,440,1.1],[62,496,1.2],[168,466,.85],[312,516,1.05],[250,548,.9],[196,584,1.15],[128,576,1],[82,556,.9],[262,580,.8],[52,536,1.05],[156,462,.75]]){
       add(x,y,(g,x,y)=>pine(g,x,y,n,Math.round(x*y)));
     }
-    for(const [x,y,n] of [[38,43,9],[118,47,5],[330,44,8],[445,131,4],[17,205,3],[62,285,5],[352,286,6],[137,293,4]]){
+    for(const [x,y,n] of [[856,118,.9],[900,104,1.15],[946,128,1],[872,158,.8],[922,168,1.2],[968,186,.95],[836,146,.7],[950,90,.85]]){
+      add(x,y,(g,x,y)=>pine(g,x,y,n,Math.round(x*y)));
+    }
+    for(const [x,y,n] of [[64,108,.9],[104,92,1.1],[146,108,.8],[52,150,1.05],[170,84,.75]]){
+      add(x,y,(g,x,y)=>pine(g,x,y,n,Math.round(x*y)));
+    }
+    // Scattered edge trees keep the field from feeling bare.
+    for(const [x,y,n] of [[16,300,.93],[8,400,1.1],[1010,240,1.12],[1004,360,1.25],[1012,470,.95],[12,590,1.16],[60,624,1.05],[340,632,.78],[620,634,.94],[900,626,1.08],[700,630,.85],[380,150,.8],[640,150,.8]]){
+      add(x,y,(g,x,y)=>pine(g,x,y,n,Math.round(x*y)));
+    }
+    for(const [x,y,n] of [[210,150,5],[660,150,8],[920,150,4],[40,420,3],[120,616,5],[760,614,6],[430,618,4]]){
       add(x,y,(g,x,y)=>fence(g,x,y,n));
     }
-    for(const [x,y] of [[49,111],[149,64],[184,181],[310,76],[354,179],[463,119],[105,220],[90,276],[370,277],[451,281],[142,47],[49,189],[302,270],[31,266],[479,195],[202,273],[328,47]])add(x,y,(g,x,y)=>shrub(g,x,y,x));
-    for(const [x,y,n] of [[141,68,.7],[179,177,.65],[107,225,.7],[311,75,.55],[467,128,.7],[446,278,.82],[72,249,.65],[33,224,.65],[132,279,.65],[321,260,.55],[474,194,.65],[154,51,.55]])add(x,y,(g,x,y)=>rocks(g,x,y,n));
-    for(const [x,y,big] of [[183,79,1],[309,79,1],[134,118,0],[374,119,0],[198,187,1],[301,187,1],[374,254,0],[186,289,1],[316,289,1],[56,201,0]])add(x,y,(g,x,y)=>lamp(g,x,y,big));
-    add(253,65,pavilion);add(94,104,(g,x,y)=>stall(g,x,y,0));add(416,100,(g,x,y)=>stall(g,x,y,1));add(422,242,(g,x,y)=>stall(g,x,y,2));
-    add(95,205,snowman);
-    // A low line of lanterns links the pavilion to the grove.
-    for(const [start,end,y] of [[52,194,27],[310,471,23]]){
-      add(start,y,(g)=>{const n=end-start;
-        for(let i=0;i<n;i++){const h=Math.sin(i/n*Math.PI)*8;g.r(start+i,y+h,1,1,"#697587");}
-        for(let i=13;i<n;i+=29){const h=Math.sin(i/n*Math.PI)*8;A.lantern(g,start+i,y+h+2,.45);}
-      });
+    for(const [x,y] of [[300,180],[420,150],[620,150],[760,190],[60,330],[950,300],[90,430],[960,450],[320,520],[830,540],[420,470],[610,470],[700,300],[330,300]])add(x,y,(g,x,y)=>shrub(g,x,y,x));
+    for(const [x,y,n] of [[240,170,.7],[790,165,.55],[940,260,.7],[320,580,.65],[700,580,.65],[60,240,.55],[960,520,.65],[250,350,.5],[780,350,.5]])add(x,y,(g,x,y)=>rocks(g,x,y,n));
+    for(const [x,y,big] of [[470,330,1],[554,330,1],[190,292,0],[834,292,0],[270,432,1],[754,432,1],[490,540,0],[534,540,0],[350,180,1],[674,180,1]])add(x,y,(g,x,y)=>lamp(g,x,y,big));
+    add(512,300,pavilion);
+    // Side halls flank the plaza; small houses anchor the ends of the stall street.
+    add(360,322,(g,x,y)=>hut(g,x,y,1));add(664,322,(g,x,y)=>hut(g,x,y,-1));
+    add(112,200,(g,x,y)=>hut(g,x,y,1));add(912,200,(g,x,y)=>hut(g,x,y,-1));
+    add(190,240,(g,x,y)=>stall(g,x,y,0));add(834,240,(g,x,y)=>stall(g,x,y,1));add(512,560,(g,x,y)=>stall(g,x,y,2));
+    add(880,470,snowman);
+    // Lantern strings hang between rooflines: pavilion to side halls, houses to stalls.
+    for(const [x0,y0,x1,y1] of [[133,184,163,199],[861,199,891,184],[381,297,464,274],[560,274,643,297]]){
+      objects.push({x:x0,y:Math.max(y0,y1),raw:true,draw:g=>lightString(g,x0,y0,x1,y1)});
     }
     return {ground:ground(),objects,table};
   };

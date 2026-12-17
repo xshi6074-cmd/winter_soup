@@ -67,8 +67,9 @@
   A.log=(g,x,y)=>g.at(x,y,()=>{
     g.e(0,3,7,3,"#8c98a6");for(const [a,b] of [[-4,0],[-1,2],[0,-2]]){g.p([[a-2,b],[a+4,b-5],[a+7,b-4],[a+7,b-1],[a+1,b+4],[a-2,b+3]],"#765137");g.l(a,b,a+5,b-4,"#cb9c60",2);g.r(a-1,b+1,3,2,"#e9c38c");}
   });
-  A.actor=(g,x,y,id,face=1,step=0)=>{
-    const blue=id!=="envoy",dark="#293448",hair=blue?"#403c40":"#483742",coat=blue?"#416b90":"#a04f52",light=blue?"#7aa3bf":"#dc8581",scarf=blue?"#e9b359":"#e9cd9c";
+  A.actor=(g,x,y,id,face=1,step=0,palette)=>{
+    const blue=id!=="envoy",base={dark:"#293448",hair:blue?"#403c40":"#483742",coat:blue?"#416b90":"#a04f52",light:blue?"#7aa3bf":"#dc8581",scarf:blue?"#e9b359":"#e9cd9c"};
+    const {dark,hair,coat,light,scarf}=Object.assign(base,palette);
     g.at(x,y,()=>{
       const s=Math.sin(step*2)>0?1:0;
       g.r(-5,-4,4,4-s,dark);g.r(2,-4,4,3+s,dark);g.r(-6,-1-s,5,2,"#445060");g.r(2,-2+s,5,2,"#445060");
@@ -89,17 +90,18 @@
       }
     },face,1);
   };
-  A.icon=(canvas,id)=>{
+  A.icon=(canvas,id,palette)=>{
     if(!canvas)return;
     const c=canvas.getContext("2d"),g=new Pixels(c);
     c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
     c.save();c.scale(canvas.width/48,canvas.height/44);
+    if(typeof id==="function"){id(g);c.restore();return;}
     switch(id){
       case "banquet":case "dumplings":banquet(g);break;
       case "riceballs":bowl(g);break;
       case "wine":wine(g);break;
       case "wood":g.at(22,25,()=>A.log(g,0,0),2.1);break;
-      case "gear":case "envoy":g.at(24,54,()=>A.actor(g,0,0,id),1.7);break;
+      case "gear":case "envoy":g.at(24,54,()=>A.actor(g,0,0,id,1,0,palette),1.7);break;
       case "lantern":A.lantern(g,24,6,1.7);break;
       case "eventLights":
         g.l(2,3,23,10,"#b49c7b");g.l(23,10,46,3,"#b49c7b");A.lantern(g,12,8,1.05);A.lantern(g,34,9,.75);

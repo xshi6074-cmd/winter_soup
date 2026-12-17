@@ -27,7 +27,7 @@
           <div class="clock" aria-label="剩余时间"><span data-icon="clock"></span><b id="time">04:00</b></div>
         </div>
         <div class="world" id="world">
-          <canvas id="scene" width="512" height="312" role="img" aria-label="雪中的冬至会场，中央为餐桌，三座摊位分布在会场两侧。"></canvas>
+          <canvas id="scene" width="512" height="312" role="img" aria-label="雪中的冬至会场，冬至楼宇立于正中，摊位与餐桌散布四周。"></canvas>
           <div id="map-labels" aria-hidden="true"></div>
           <div id="toast" class="toast" role="status"></div>
           <div class="map-overlay" id="overlay" hidden>
@@ -61,13 +61,16 @@
     </div>
     <div class="keybar"><div class="keybar-title"><span data-icon="keyboard"></span>操作指引</div><div id="key-hints"></div><span class="automatic"><i></i>靠近自动拾取与上菜</span></div>
   </main>
-  <dialog id="guide" class="guide dialog"><div class="section-top"><h2><span class="section-icon" data-icon="book"></span>玩法说明</h2><button id="help-close" class="square-button" aria-label="关闭说明">×</button></div>
-    <div class="guide-row"><canvas data-art="banquet" width="48" height="44"></canvas><div><h3>一起备齐冬至宴</h3><p>在倒计时结束前，把清单里的三份物品送上中央餐桌。两名玩家共用一张清单。</p></div></div>
+  <dialog id="guide" class="guide dialog"><div class="section-top"><h2><span class="section-icon" data-icon="book"></span>玩法说明</h2><button id="help-close" class="square-button" aria-label="关闭说明">×</button></div>    <div class="guide-row"><canvas data-art="banquet" width="48" height="44"></canvas><div><h3>一起备齐冬至宴</h3><p>在倒计时结束前，把清单里的三份物品送上中央餐桌。两名玩家共用一张清单。</p></div></div>
     <h3>取菜与上菜</h3><p>走到已出锅的摊位前自动取菜，每人一次携带一份。将菜带回中央餐桌旁即可上菜。后两道菜陆续备好，捡起场地中发光的柴火可让它们提前出锅。</p>
     <h3>躲风与互助</h3><p>碰到寒风会短暂减速。科协巧匠能疾行，联络使者能为身边的队友撑起暖灯。冬灯亮起时，全员加速，寒风暂歇。</p>
+    <h3>彩蛋</h3><p>会场里散落着发光的石碑，走近看看，也许会触发意想不到的彩蛋。</p>
     <div id="guide-keys"></div><button id="help-ok" class="gold-button">知道了</button>
+  </dialog>
+  <dialog id="easter" class="guide dialog easter"><div class="section-top"><h2><span class="section-icon" data-icon="spark"></span><span id="easter-title"></span></h2><button id="easter-close" class="square-button" aria-label="关闭">×</button></div>
+    <img id="easter-image" alt=""><div id="easter-lines"></div><button id="easter-ok" class="gold-button">收下</button>
   </dialog>
   <script src="js/namespace.js"></script>
   <script src="js/content/level.js"></script><script src="js/content/skills.js"></script><script src="js/content/characters.js"></script><script src="js/content/items.js"></script><script src="js/content/obstacles.js"></script><script src="js/content/events.js"></script><script src="js/content/objectives.js"></script>
-  <script src="js/content/firewood.js"></script><script src="js/engine/game.js"></script><script src="js/art/sprites.js"></script><script src="js/art/scenery.js"></script><script src="js/art/render.js"></script><script src="js/ui.js"></script>
+  <script src="js/content/firewood.js"></script><script src="js/content/eastereggs.js"></script><script src="js/engine/game.js"></script><script src="js/art/sprites.js"></script><script src="js/art/scenery.js"></script><script src="js/art/render.js"></script><script src="js/ui.js"></script>
 </body></html>

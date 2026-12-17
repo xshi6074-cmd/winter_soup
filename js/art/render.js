@@ -25,31 +25,70 @@
       c.globalAlpha=1;
     });
   }
+  // Glowing marker for an interactive easter egg spot: the egg's own picture floats over a glow pool.
+  function eggMarker(g,x,y,t,img){
+    const c=g.c,bob=Math.round(Math.sin(t*2.4)*1.5);
+    const glow=c.createRadialGradient(x,y,0,x,y,14);
+    glow.addColorStop(0,"#ffdf8f70");glow.addColorStop(1,"#ffdf8f00");
+    c.fillStyle=glow;c.fillRect(x-14,y-14,28,28);
+    const beam=c.createLinearGradient(0,y-38,0,y);
+    beam.addColorStop(0,"#ffe9ad00");beam.addColorStop(1,"#ffe9ad8c");
+    c.fillStyle=beam;c.fillRect(x-3,y-38,7,38);
+    c.globalAlpha=.65+.3*Math.sin(t*3);g.r(x-1,y-36,3,34,"#fff6d0");c.globalAlpha=1;
+    g.e(x,y+1,6,2,"#c9b78d");g.e(x,y,5,2,"#e8d9ab");
+    if(img&&img.complete&&img.naturalWidth){
+      const w=8,h=Math.round(w*img.naturalHeight/img.naturalWidth);
+      c.drawImage(img,Math.round(x-w/2),y-3+bob-h,w,h);
+    }
+    for(let i=0;i<5;i++){const a=t*1.7+i*1.26,px=x+Math.cos(a)*10,py=y-7+Math.sin(a)*4;g.r(px-1,py,3,1,"#fff3bb");g.r(px,py-1,1,3,"#fff3bb");}
+  }
   class Renderer {
     constructor(canvas,labels){
       this.canvas=canvas;this.ctx=canvas.getContext("2d");this.g=new A.Pixels(this.ctx);
       this.ctx.imageSmoothingEnabled=false;this.labels=labels;
-      const scene=A.makeScene();this.floor=scene.ground;this.objects=scene.objects.map(cacheObject);this.tables=new Map();
+      const scene=A.makeScene();this.floor=scene.ground;this.objects=scene.objects.map(o=>o.raw?o:cacheObject(o));this.tables=new Map();
       this.drawTable=scene.table;
       const rand=A.rand(721);
       this.snow=Array.from({length:60},()=>({x:rand()*512,y:rand()*312,size:rand()>.85?2:1,speed:4+rand()*9}));
       this.shade=this.ctx.createRadialGradient(256,153,90,255,154,299);
       this.shade.addColorStop(0,"#39487100");this.shade.addColorStop(.73,"#3d4b7608");this.shade.addColorStop(1,"#25396047");
       this.labelNodes=new Map();
+      this.cam={x:0,y:0};this.lastT=null;
+      this.eggImages=new Map();
+      for(const egg of Feast.easterEggs){
+        if(!egg.image)continue;
+        const img=new Image();img.src=egg.image;this.eggImages.set(egg.id,img);
+      }
     }
     label(id,text,x,y,kind){
+      const vw=Feast.level.viewWidth,vh=Feast.level.viewHeight,sx=x-this.cam.x,sy=y-this.cam.y;
+      if(sx<-20||sx>vw+20||sy<-14||sy>vh+14)return;
       let el=this.labelNodes.get(id);
       if(!el){el=document.createElement("span");this.labels.append(el);this.labelNodes.set(id,el);}
       if(el.textContent!==text)el.textContent=text;
-      el.className="map-label "+kind;el.style.left=(x/512*100)+"%";el.style.top=(y/312*100)+"%";el.hidden=false;this.visible.add(id);
+      el.className="map-label "+kind;el.style.left=(sx/vw*100)+"%";el.style.top=(sy/vh*100)+"%";el.hidden=false;this.visible.add(id);
     }
     draw(game,t){
-      const s=game.state,g=this.g,c=this.ctx;
+      const s=game.state,g=this.g,c=this.ctx,L=Feast.level;
+      const vw=L.viewWidth,vh=L.viewHeight;
+      const dt=this.lastT===null?0:Math.min(.1,Math.max(0,t-this.lastT));this.lastT=t;
       this.visible=new Set();
+      // Camera follows the midpoint of the players, clamped to the world.
+      const px=s.players.reduce((a,p)=>a+p.x,0)/s.players.length,py=s.players.reduce((a,p)=>a+p.y,0)/s.players.length;
+      const tx=Math.max(0,Math.min(L.width-vw,px-vw/2)),ty=Math.max(0,Math.min(L.height-vh,py-vh/2));
+      const ease=1-Math.pow(.001,dt);
+      this.cam.x+=(tx-this.cam.x)*ease;this.cam.y+=(ty-this.cam.y)*ease;
+      if(Math.abs(tx-this.cam.x)<.05)this.cam.x=tx;if(Math.abs(ty-this.cam.y)<.05)this.cam.y=ty;
+      c.save();c.translate(-Math.round(this.cam.x),-Math.round(this.cam.y));
       c.drawImage(this.floor,0,0);
-      if(!this.tables.has(s.served)){const loc=Feast.level.table;this.tables.set(s.served,cacheObject({x:loc.x,y:loc.y+6,draw:g=>this.drawTable(g,loc.x,loc.y,s.served)}));}
-      const actors=[...this.objects,this.tables.get(s.served)];
-      const fireSpot=s.wood && Feast.level.woodSpots[s.wood.index];
+      const actors=[...this.objects];
+      L.tables.forEach((loc,i)=>{
+        const key=i+":"+s.served;
+        if(!this.tables.has(key))this.tables.set(key,cacheObject({x:loc.x,y:loc.y+6,draw:g=>this.drawTable(g,loc.x,loc.y,s.served)}));
+        actors.push(this.tables.get(key));
+        this.label("table"+i,"餐桌",loc.x,loc.y-23,"table");
+      });
+      const fireSpot=s.wood && L.woodSpots[s.wood.index];
       if(fireSpot && s.wood.wait<=0 && s.items.some(i=>i.status==="cooking")){
         if(s.phase==="playing")this.label("firewood","柴火",fireSpot.x,fireSpot.y-10,"");
         actors.push({y:fireSpot.y,draw:g=>{
@@ -65,14 +104,18 @@
             g.p([[item.x,y-1],[item.x-3,y-5],[item.x,y-7],[item.x+3,y-5]],"#ffe08e");}});
         }
       }
-      const table=Feast.level.table;
-      this.label("table","中央餐桌",table.x,table.y-23,"table");
+      for(const egg of Feast.easterEggs){
+        if(egg.enabled===false)continue;
+        if(egg.once!==false && s.eggFound?.includes(egg.id))continue;
+        actors.push({y:egg.y,draw:g=>eggMarker(g,egg.x,egg.y,t,this.eggImages.get(egg.id))});
+        if(s.players.some(p=>Math.hypot(p.x-egg.x,p.y-egg.y)<90))this.label("egg-"+egg.id,egg.name,egg.x,egg.y-24,"ready");
+      }
       for(const p of s.players){
         actors.push({y:p.y,draw:g=>{
           g.e(p.x+1,p.y+1,8,3,"#91a5b7");
           if(p.buffs.shield){g.c.globalAlpha=.45;g.e(p.x,p.y-12,12,17,"#ffe6a2");g.c.globalAlpha=1;g.l(p.x-9,p.y-21,p.x-6,p.y-25,"#ffeda6",2);g.r(p.x+10,p.y-17,1,10,"#fff3c2");}
           if(p.buffs.haste){for(let i=0;i<3;i++)g.r(p.x-p.face*(10+i*2),p.y-4-i*5,4+i,1,"#ffdc8e");}
-          A.actor(g,p.x,p.y,p.character.art,p.face,p.moving?p.walk:0);
+          A.actor(g,p.x,p.y,p.character.art,p.face,p.moving?p.walk:0,p.character.palette);
           if(p.slow>0)for(let i=0;i<3;i++)g.r(p.x-6+i*5,p.y-29+Math.sin(t*10+i)*2,2,2,"#dcffff");
         }});
         let label=p.slot+"P";
@@ -82,6 +125,8 @@
       if(!game.hasRule("calm"))for(const w of s.winds)actors.push({y:w.y+1,draw:g=>gust(g,w.x,w.y,t,w.id)});
       actors.sort((a,b)=>a.y-b.y);for(const a of actors)a.draw(g);
       for(const f of s.flashes){c.strokeStyle="#ffe9aa";c.lineWidth=1;c.beginPath();c.ellipse(f.x,f.y-5,f.size*(1-f.ttl/.75),f.size*.55*(1-f.ttl/.75),0,0,7);c.stroke();}
+      c.restore();
+      // Snow, vignette and the lantern-lit overlay are screen-space.
       for(const flake of this.snow){
         const x=(flake.x+t*2+Math.sin(t*.3+flake.y)*2)%512,y=(flake.y+t*flake.speed)%312;
         c.globalAlpha=flake.size===2?.68:.82;g.r(x,y,flake.size,1,"#ffffff");if(flake.size===2)g.r(x+1,y-1,1,1,"#f9ffff");
@@ -95,6 +140,7 @@
     }
   }
   A.Renderer=Renderer;
+  A.eggMarker=eggMarker;
   A.sky=canvas=>{
     const w=window.innerWidth,h=window.innerHeight;canvas.width=Math.ceil(w/2);canvas.height=Math.ceil(h/2);
     const g=new A.Pixels(canvas.getContext("2d")),rand=A.rand(122);

@@ -1,2 +1,2 @@
 "use strict";
-window.Feast = { characters: [], skills: {}, items: [], obstacles: [], events: [], objectives: [], mechanisms: [], art: {} };
+window.Feast = { characters: [], skills: {}, items: [], obstacles: [], events: [], objectives: [], mechanisms: [], easterEggs: [], art: {} };
