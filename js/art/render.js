@@ -28,19 +28,19 @@
   // Glowing marker for an interactive easter egg spot: the egg's own picture floats over a glow pool.
   function eggMarker(g,x,y,t,img){
     const c=g.c,bob=Math.round(Math.sin(t*2.4)*1.5);
-    const glow=c.createRadialGradient(x,y,0,x,y,24);
+    const glow=c.createRadialGradient(x,y,0,x,y,14);
     glow.addColorStop(0,"#ffdf8f70");glow.addColorStop(1,"#ffdf8f00");
-    c.fillStyle=glow;c.fillRect(x-24,y-24,48,48);
+    c.fillStyle=glow;c.fillRect(x-14,y-14,28,28);
     const beam=c.createLinearGradient(0,y-38,0,y);
     beam.addColorStop(0,"#ffe9ad00");beam.addColorStop(1,"#ffe9ad8c");
     c.fillStyle=beam;c.fillRect(x-3,y-38,7,38);
     c.globalAlpha=.65+.3*Math.sin(t*3);g.r(x-1,y-36,3,34,"#fff6d0");c.globalAlpha=1;
-    g.e(x,y+1,11,4,"#c9b78d");g.e(x,y,9,3,"#e8d9ab");
+    g.e(x,y+1,6,2,"#c9b78d");g.e(x,y,5,2,"#e8d9ab");
     if(img&&img.complete&&img.naturalWidth){
-      const w=40,h=Math.round(w*img.naturalHeight/img.naturalWidth);
-      c.drawImage(img,Math.round(x-w/2),y-6+bob-h,w,h);
+      const w=8,h=Math.round(w*img.naturalHeight/img.naturalWidth);
+      c.drawImage(img,Math.round(x-w/2),y-3+bob-h,w,h);
     }
-    for(let i=0;i<5;i++){const a=t*1.7+i*1.26,px=x+Math.cos(a)*17,py=y-12+Math.sin(a)*7;g.r(px-1,py,3,1,"#fff3bb");g.r(px,py-1,1,3,"#fff3bb");}
+    for(let i=0;i<5;i++){const a=t*1.7+i*1.26,px=x+Math.cos(a)*10,py=y-7+Math.sin(a)*4;g.r(px-1,py,3,1,"#fff3bb");g.r(px,py-1,1,3,"#fff3bb");}
   }
   class Renderer {
     constructor(canvas,labels){
