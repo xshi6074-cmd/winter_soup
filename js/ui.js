@@ -24,6 +24,9 @@
   document.querySelectorAll("[data-icon]").forEach(el=>icon(el,el.dataset.icon));
   document.querySelectorAll("canvas[data-art]").forEach(el=>F.art.icon(el,el.dataset.art));
   const set=(el,v)=>{v=String(v);if(el.textContent!==v)el.textContent=v;};
+  set($("release-type"),F.release.version.startsWith("0.")?"测试版":"正式版");
+  set($("release-version"),F.release.version);
+  set($("release-creator"),F.release.creator);
   const fmt=n=>{const whole=Math.ceil(Math.max(0,n));return String(Math.floor(whole/60)).padStart(2,"0")+":"+String(whole%60).padStart(2,"0");};
   const create=(tag,cl,txt)=>{const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el;};
   const art=(id,cl,w=48,h=44,palette)=>{const el=create("canvas",cl);el.width=w;el.height=h;el.setAttribute("aria-hidden","true");F.art.icon(el,id,palette);return el;};
@@ -83,7 +86,8 @@
     const percent=active?(active.end-s.elapsed)/active.def.duration*100:next?(s.elapsed-base)/(next.start-base)*100:100;
     $("event-fill").style.width=Math.min(100,Math.max(1,percent))+"%";
     set($("event-time"),active?"效果剩余 "+fmt(active.end-s.elapsed):next?fmt(next.start-s.elapsed)+" 后触发  ·  持续 "+evt.duration+" 秒":"本局时令已结束");
-    set($("toast"),s.toast?.text||"");$("toast").classList.toggle("visible",Boolean(s.toast)&&phase==="playing");
+    const toast=s.edgeHintTime>0?"前面的区域，以后再来探索吧":s.toast?.text||"";
+    set($("toast"),toast);$("toast").classList.toggle("visible",Boolean(toast)&&phase==="playing");
     $("single").setAttribute("aria-pressed",String(game.mode===1));$("double").setAttribute("aria-pressed",String(game.mode===2));
     $("single").disabled=$("double").disabled=!isReady;$("cycle").hidden=!isReady||game.roster.length<2;
     const primary=phase==="playing"?"暂停游戏":paused?"继续游戏":end?"再开一席":"开始游戏";
@@ -146,7 +150,7 @@
   addEventListener("keyup",e=>game.keys.delete(e.code));
   addEventListener("blur",()=>game.pause());
   document.addEventListener("visibilitychange",()=>{if(document.hidden)game.pause();});
-  game.on("state:change",()=>{sync();renderer.draw(game,game.state.elapsed);});
+  game.on("state:change",sync);
   F.art.sky($("night-sky"));addEventListener("resize",()=>F.art.sky($("night-sky")));
   let previous=performance.now(),lastUI=0,visualTime=0;
   function frame(now){

@@ -6,10 +6,13 @@
     const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.translate(77-obj.x,80-obj.y);obj.draw(new A.Pixels(c));
     return {y:obj.y,draw:g=>g.c.drawImage(canvas,Math.round(obj.x)-77,Math.round(obj.y)-80)};
   }
-  function gust(g,x,y,time,id){
+  function gust(g,x,y,time,id,radius,verticalScale){
     const slide=Math.sin(time*2+id)*2;
     g.at(x,y,()=>{
-      const c=g.c;c.globalAlpha=.40;g.e(1,4,14,4,"#92b7c8");c.globalAlpha=.9;
+      const c=g.c;
+      c.beginPath();c.ellipse(0,0,radius,radius/verticalScale,0,0,Math.PI*2);
+      c.fillStyle="#b9e4f14d";c.fill();c.strokeStyle="#e8faffb3";c.lineWidth=1;c.stroke();
+      c.globalAlpha=.9;
       const lines=[
         [[-20,-2],[-12,-2],[-9,-4],[4,-4],[6,-6],[6,-8],[4,-10],[0,-10],[-2,-8],[-1,-6],[2,-6]],
         [[-17,1],[-9,1],[-6,0],[8,0],[11,-2],[13,-2]],
@@ -53,7 +56,7 @@
       this.shade=this.ctx.createRadialGradient(256,153,90,255,154,299);
       this.shade.addColorStop(0,"#39487100");this.shade.addColorStop(.73,"#3d4b7608");this.shade.addColorStop(1,"#25396047");
       this.labelNodes=new Map();
-      this.cam={x:0,y:0};this.lastT=null;
+      this.cam={x:0,y:0};this.origin={x:0,y:0};this.lastT=null;this.lastState=null;
       this.eggImages=new Map();
       for(const egg of Feast.easterEggs){
         if(!egg.image)continue;
@@ -61,7 +64,7 @@
       }
     }
     label(id,text,x,y,kind){
-      const vw=Feast.level.viewWidth,vh=Feast.level.viewHeight,sx=x-this.cam.x,sy=y-this.cam.y;
+      const vw=Feast.level.viewWidth,vh=Feast.level.viewHeight,sx=x-this.origin.x,sy=y-this.origin.y;
       if(sx<-20||sx>vw+20||sy<-14||sy>vh+14)return;
       let el=this.labelNodes.get(id);
       if(!el){el=document.createElement("span");this.labels.append(el);this.labelNodes.set(id,el);}
@@ -76,10 +79,12 @@
       // Camera follows the midpoint of the players, clamped to the world.
       const px=s.players.reduce((a,p)=>a+p.x,0)/s.players.length,py=s.players.reduce((a,p)=>a+p.y,0)/s.players.length;
       const tx=Math.max(0,Math.min(L.width-vw,px-vw/2)),ty=Math.max(0,Math.min(L.height-vh,py-vh/2));
-      const ease=1-Math.pow(.001,dt);
+      const ease=s===this.lastState?1-Math.pow(.001,dt):1;
+      this.lastState=s;
       this.cam.x+=(tx-this.cam.x)*ease;this.cam.y+=(ty-this.cam.y)*ease;
       if(Math.abs(tx-this.cam.x)<.05)this.cam.x=tx;if(Math.abs(ty-this.cam.y)<.05)this.cam.y=ty;
-      c.save();c.translate(-Math.round(this.cam.x),-Math.round(this.cam.y));
+      this.origin.x=Math.round(this.cam.x);this.origin.y=Math.round(this.cam.y);
+      c.save();c.translate(-this.origin.x,-this.origin.y);
       c.drawImage(this.floor,0,0);
       const actors=[...this.objects];
       L.tables.forEach((loc,i)=>{
@@ -111,18 +116,20 @@
         if(s.players.some(p=>Math.hypot(p.x-egg.x,p.y-egg.y)<90))this.label("egg-"+egg.id,egg.name,egg.x,egg.y-24,"ready");
       }
       for(const p of s.players){
+        // Snap the player in screen space so world and camera rounding cannot move it in opposite directions.
+        const x=this.origin.x+Math.round(p.x-this.cam.x),y=this.origin.y+Math.round(p.y-this.cam.y);
         actors.push({y:p.y,draw:g=>{
-          g.e(p.x+1,p.y+1,8,3,"#91a5b7");
-          if(p.buffs.shield){g.c.globalAlpha=.45;g.e(p.x,p.y-12,12,17,"#ffe6a2");g.c.globalAlpha=1;g.l(p.x-9,p.y-21,p.x-6,p.y-25,"#ffeda6",2);g.r(p.x+10,p.y-17,1,10,"#fff3c2");}
-          if(p.buffs.haste){for(let i=0;i<3;i++)g.r(p.x-p.face*(10+i*2),p.y-4-i*5,4+i,1,"#ffdc8e");}
-          A.actor(g,p.x,p.y,p.character.art,p.face,p.moving?p.walk:0,p.character.palette);
-          if(p.slow>0)for(let i=0;i<3;i++)g.r(p.x-6+i*5,p.y-29+Math.sin(t*10+i)*2,2,2,"#dcffff");
+          g.e(x+1,y+1,8,3,"#91a5b7");
+          if(p.buffs.shield){g.c.globalAlpha=.45;g.e(x,y-12,12,17,"#ffe6a2");g.c.globalAlpha=1;g.l(x-9,y-21,x-6,y-25,"#ffeda6",2);g.r(x+10,y-17,1,10,"#fff3c2");}
+          if(p.buffs.haste){for(let i=0;i<3;i++)g.r(x-p.face*(10+i*2),y-4-i*5,4+i,1,"#ffdc8e");}
+          A.actor(g,x,y,p.character.art,p.face,p.moving?p.walk:0,p.character.palette);
+          if(p.slow>0)for(let i=0;i<3;i++)g.r(x-6+i*5,y-29+Math.sin(t*10+i)*2,2,2,"#dcffff");
         }});
         let label=p.slot+"P";
         if(p.carry)label+=" · "+s.items.find(i=>i.id===p.carry).name;
-        this.label("p"+p.slot,label,p.x,p.y-29,"player "+(p.slot===2?"two":""));
+        this.label("p"+p.slot,label,x,y-29,"player "+(p.slot===2?"two":""));
       }
-      if(!game.hasRule("calm"))for(const w of s.winds)actors.push({y:w.y+1,draw:g=>gust(g,w.x,w.y,t,w.id)});
+      if(!game.hasRule("calm"))for(const w of s.winds)actors.push({y:w.y+1,draw:g=>gust(g,w.x,w.y,t,w.id,w.radius,w.verticalScale)});
       actors.sort((a,b)=>a.y-b.y);for(const a of actors)a.draw(g);
       for(const f of s.flashes){c.strokeStyle="#ffe9aa";c.lineWidth=1;c.beginPath();c.ellipse(f.x,f.y-5,f.size*(1-f.ttl/.75),f.size*.55*(1-f.ttl/.75),0,0,7);c.stroke();}
       c.restore();

@@ -35,9 +35,9 @@
       this.state={phase:"ready",elapsed:0,remaining:F.level.roundSeconds,served:0,
         players:Array.from({length:this.mode},(_,i)=>({slot:i+1,...F.level.spawns[i],
           character:roster[(this.selection+i)%roster.length],carry:null,cooldown:0,buffs:{},slow:0,grace:0,
-          face:1,moving:false,walk:0})),
+          face:1,moving:false,walk:0,nearEdge:false})),
         items:F.items.filter(i=>i.enabled!==false).map(i=>({...i,status:i.readyAt>0?"cooking":"available",wait:i.readyAt})),
-        winds:[],flashes:[],events:[],toast:null,wood:null,woodCount:0,eggFound:[],eggInside:{}
+        winds:[],flashes:[],events:[],toast:null,edgeHintTime:0,wood:null,woodCount:0,eggFound:[],eggInside:{}
       };
       this.schedule=F.events.filter(e=>e.enabled!==false).flatMap(event=>event.starts.map(start=>({event,start,triggered:false}))).sort((a,b)=>a.start-b.start);
       for(const module of F.obstacles.filter(o=>o.enabled!==false))this.run(module,()=>module.update?.(this,0));
@@ -75,15 +75,23 @@
       // Arrow keys are an equivalent one-player layout.
       if(this.mode===1){x=Math.sign(x+Number(this.keys.has("ArrowRight"))-Number(this.keys.has("ArrowLeft")));y=Math.sign(y+Number(this.keys.has("ArrowDown"))-Number(this.keys.has("ArrowUp")));}
       const length=Math.hypot(x,y);
-      p.moving=length>0;
+      p.moving=false;
       if(!length)return;
       if(x)p.face=Math.sign(x);
       const weather=this.state.events.reduce((v,e)=>v*(e.def.rules?.speed||1),1);
       const speed=F.level.speed*(p.carry?F.level.carrySpeed:1)*(p.slow>0?(p.slowFactor??0.4):1)*(p.buffs.haste?.factor||1)*weather;
       const step=speed*dt/length;
-      if(this.canStand(p.x+x*step,p.y))p.x+=x*step;
-      if(this.canStand(p.x,p.y+y*step))p.y+=y*step;
-      p.walk+=dt*speed*.15;
+      const b=F.level.bounds,startX=p.x,startY=p.y;
+      const nextX=Math.max(b.left,Math.min(b.right,p.x+x*step));
+      const nextY=Math.max(b.top,Math.min(b.bottom,p.y+y*step));
+      if(this.canStand(nextX,p.y))p.x=nextX;
+      if(this.canStand(p.x,nextY))p.y=nextY;
+      const traveled=Math.hypot(p.x-startX,p.y-startY);
+      p.moving=traveled>0;
+      p.walk+=traveled*.15;
+      const nearEdge=Math.min(p.x-b.left,b.right-p.x,p.y-b.top,b.bottom-p.y)<=F.level.edgeHintDistance;
+      if(nearEdge&&!p.nearEdge)this.state.edgeHintTime=2.8;
+      p.nearEdge=nearEdge;
     }
     serve(p){
       const s=this.state;
@@ -116,6 +124,7 @@
       });
       if(s.remaining<=0){this.finish(false);return;}
       if(s.toast && (s.toast.ttl-=dt)<=0)s.toast=null;
+      s.edgeHintTime=Math.max(0,s.edgeHintTime-dt);
       s.flashes=s.flashes.filter(f=>(f.ttl-=dt)>0);
       for(const item of s.items){
         if(item.status==="cooking" && (item.wait-=dt)<=0){

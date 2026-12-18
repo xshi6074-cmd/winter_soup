@@ -3,6 +3,7 @@ Feast.level = {
   width:1024, height:640, viewWidth:512, viewHeight:312,
   roundSeconds:240, speed:34, carrySpeed:0.90,
   bounds:{left:30, right:994, top:64, bottom:612},
+  edgeHintDistance:12,
   spawns:[{x:480,y:430},{x:545,y:430}],
   // Dishes can be served at any table in reach.
   tables:[

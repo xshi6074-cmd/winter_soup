@@ -22,3 +22,6 @@ button{font:inherit;cursor:pointer;color:inherit;border:0;transition:background 
   .shell{padding-top:12px;padding-bottom:5px}.masthead{margin-bottom:12px}.keybar{margin-top:7px;padding-top:7px}
   .side-card{padding:10px 13px}.compact .player-info{padding:4px 0}.event-detail{margin:6px 0}.event-detail canvas{width:42px;height:33px}
 }
+.brand .game-release{color:var(--muted);font-size:11px;letter-spacing:.02em;line-height:1.4;margin-top:4px}
+#release-version{color:var(--gold);font-family:var(--mono)}
+@media(max-width:600px){.brand .game-release{font-size:10px}}
