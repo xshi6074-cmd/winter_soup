@@ -1,9 +1,13 @@
-// World is 1024 × 640; the canvas viewport stays 512 × 312 and the camera follows the players.
+// World coordinates stay fixed when adding streets beyond the original origin.
 Feast.level = {
-  width:1024, height:640, viewWidth:512, viewHeight:312,
-  roundSeconds:240, speed:34, carrySpeed:0.90,
-  bounds:{left:30, right:994, top:64, bottom:612},
+  left:-416, top:-144, width:1856, height:1044, viewWidth:512, viewHeight:312,
+  roundSeconds:180, speed:34, carrySpeed:0.90,
+  bounds:{left:-386, right:1410, top:-114, bottom:872},
   edgeHintDistance:12,
+  ponds:[
+    {x:-170,y:540,rx:45,ry:20},{x:1010,y:-87,rx:38,ry:13},
+    {x:1280,y:340,rx:46,ry:23},{x:580,y:810,rx:54,ry:20}
+  ],
   spawns:[{x:480,y:430},{x:545,y:430}],
   // Dishes can be served at any table in reach.
   tables:[
@@ -21,6 +25,5 @@ Feast.level = {
     {x:108,y:532,w:64,h:20},
     {x:872,y:460,w:16,h:12}
   ],
-  woodSpots:[{x:350,y:250},{x:674,y:250},{x:180,y:420},{x:860,y:420},{x:400,y:540},{x:624,y:540}],
   woodLead:3, woodRespawn:5
 };

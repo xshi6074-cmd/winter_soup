@@ -63,11 +63,11 @@
     const s=game.state,phase=s.phase,isReady=phase==="ready",paused=phase==="paused",end=["won","lost"].includes(phase);
     const sig=s.players.map(p=>p.character.id).join()+"/"+s.items.map(i=>i.id).join();
     if(sig!==signature){signature=sig;rebuild();}
-    set($("time"),fmt(s.remaining));$("time").parentElement.classList.toggle("urgent",s.remaining<=30);
-    set($("phase"),({ready:"待开席",playing:"备席中",paused:"已暂停",won:"已开席",lost:"已打烊"})[phase]);$("phase").classList.toggle("live",phase==="playing"||phase==="won");
+    set($("time"),s.exploring?"不限时":fmt(s.remaining));$("time").parentElement.classList.toggle("urgent",!s.exploring&&s.remaining<=30);
+    set($("phase"),({ready:"待开席",playing:s.exploring?"自由探索":"备席中",paused:"已暂停",won:"已开席",lost:"已打烊"})[phase]);$("phase").classList.toggle("live",phase==="playing"||phase==="won");
     set($("count"),s.served);set($("total"),s.items.length);
-    $("wood-tip").hidden=!s.wood||!s.items.some(i=>i.status==="cooking");
-    if(s.wood)set($("wood-hint"),isReady?"拾取柴火，让下一道菜提前出锅":s.wood.wait>0?"添柴成功 · "+Math.ceil(s.wood.wait)+" 秒后出现新柴火":"拾取发光柴火，备餐提前 "+F.level.woodLead+" 秒");
+    $("wood-tip").hidden=!s.items.some(i=>i.status==="cooking");
+    set($("wood-hint"),"柴火省 3 秒，彩蛋省 5 秒。已添柴 "+s.woodCount+" 捆");
     s.items.forEach((item,i)=>{
       const carrier=s.players.find(p=>p.carry===item.id);
       const state=({cooking:isReady?"备餐中":"备餐 "+fmt(item.wait),available:"可取菜",carried:(carrier?.slot||1)+"P 携带",served:"已上桌"})[item.status];
@@ -78,7 +78,7 @@
       const status=buff?"生效 "+Math.ceil(buff.time)+"s":p.cooldown>0?"冷却 "+Math.ceil(p.cooldown)+"s":"就绪";
       set(cards[i],status);cards[i].style.color=buff?"#f4d18d":p.cooldown>0?"#a8b7cb":"";
     });
-    const active=s.events[0],next=game.nextEvent(),evt=active?.def||next?.event;
+    const active=s.events[0],next=s.exploring?null:game.nextEvent(),evt=active?.def||next?.event;
     set($("event-name"),evt?.name||"冬夜安宁");set($("event-effect"),evt?.effect||"会场恢复平常的节奏");
     set($("event-status"),active?"生效中":next?"待触发":"已结束");
     const history=game.schedule.filter(p=>p.triggered);
@@ -93,12 +93,21 @@
     const primary=phase==="playing"?"暂停游戏":paused?"继续游戏":end?"再开一席":"开始游戏";
     set($("primary-label"),primary);
     const mainIcon=$("primary").firstElementChild,iconKey=phase==="playing"?"pause":"play";if(mainIcon.dataset.icon!==iconKey)icon(mainIcon,iconKey);
-    $("overlay").hidden=!(paused||end)||$("easter").open;
+    $("overlay").hidden=!(paused||end)||$("easter").open||$("venue-dialog").open;
+    $("explore").hidden=phase!=="won";
+    $("overlay-primary").className=phase==="won"?"soft-button":"gold-button";
     if(paused||end){
       set($("result-title"),paused?"会场已暂停":phase==="won"?"齐活，开席！":"会场打烊啦");
-      set($("result-description"),paused?"炉火和倒计时都在等你。":phase==="won"?"冬至好味齐聚一桌，趁热开席。":"收摊时间到了，再来一局备齐冬至宴吧。");
-      set($("result-stats"),"已上桌 "+s.served+" / "+s.items.length+"　·　"+(end?"用时 "+fmt(s.elapsed):"剩余 "+fmt(s.remaining)));
-      set($("overlay-primary"),paused?"继续游戏":"再开一席");
+      let description=s.exploring?"雪地上还留着你刚走过的脚印，回来时接着逛吧。":"炉火和倒计时都在等你。";
+      if(phase==="won")description="最后一碗也上桌了！趁同伴们围桌吃饺子，去街上走走吧，今晚的灯还亮着。";
+      if(phase==="lost"){
+        const missing=s.items.filter(i=>i.status!=="served").map(i=>i.name).join("、");
+        const tip=s.items.some(i=>i.status==="cooking")?"下次沿途多添几捆柴，也留意能省 5 秒的彩蛋。":"菜都出锅了！下次早点取菜，送到最近的餐桌。";
+        description="收摊的钟响了，"+missing+"还没上桌。"+tip;
+      }
+      set($("result-description"),description);
+      set($("result-stats"),"已上桌 "+s.served+" / "+s.items.length+"　·　"+(end?"用时 "+fmt(s.elapsed)+"　·　柴火 "+s.woodCount+" 捆 / 彩蛋 "+s.eggCount+" 个":s.exploring?"自由探索 · 不限时":"剩余 "+fmt(s.remaining)));
+      set($("overlay-primary"),paused?(s.exploring?"继续探索":"继续游戏"):"再开一席");
     }
   }
   let audioOn=false,ac;
@@ -120,6 +129,7 @@
   $("single").onclick=()=>game.setMode(1);$("double").onclick=()=>game.setMode(2);$("cycle").onclick=()=>game.cycle();
   function mainAction(){if(game.state.phase==="playing")game.pause();else if(game.state.phase==="paused")game.resume();else game.start();$("primary").blur();}
   $("primary").onclick=mainAction;$("overlay-primary").onclick=mainAction;$("overlay-back").onclick=()=>game.reset();
+  $("explore").onclick=()=>game.explore();
   let returnToPlay=false;
   $("help").onclick=()=>{returnToPlay=game.state.phase==="playing";if(returnToPlay)game.pause();$("guide").showModal();};
   $("help-close").onclick=$("help-ok").onclick=()=>$("guide").close();
@@ -130,14 +140,40 @@
     if(easterReturn)game.pause();
     set($("easter-title"),egg.title||egg.name);
     const img=$("easter-image");img.hidden=!egg.image;if(egg.image)img.src=egg.image;
-    $("easter-lines").replaceChildren(...(egg.lines||[]).map(line=>create("p",null,line)));
+    const lines=[...(egg.lines||[])];
+    if(egg.lead&&game.state.items.some(i=>i.status==="cooking")&&!game.state.exploring)lines.push("备餐加速 · 在煮的菜提前 "+egg.lead+" 秒");
+    $("easter-lines").replaceChildren(...lines.map(line=>create("p",null,line)));
     if(!$("easter").open)$("easter").showModal();
   });
-  $("easter-close").onclick=$("easter-ok").onclick=()=>$("easter").close();
-  $("easter").addEventListener("close",()=>{if(easterReturn&&document.hasFocus())game.resume();easterReturn=false;});
+  function closeVisit(dialog,resume){
+    dialog.close();
+    if(resume&&document.hasFocus())game.resume();
+    sync();
+  }
+  function leaveEgg(){
+    closeVisit($("easter"),easterReturn);
+    easterReturn=false;
+  }
+  $("easter-close").onclick=$("easter-ok").onclick=leaveEgg;
+  $("easter").addEventListener("cancel",event=>{event.preventDefault();leaveEgg();});
+  const visit=$("venue-dialog");
+  let visitRemaining=0;
+  game.on("venue:entered",(_game,{venue})=>{
+    visitRemaining=venue.visitSeconds;
+    set($("visit-note"),game.state.exploring?"离开后继续自由探索":"开席倒计时已暂停");
+    set($("visit-title"),venue.name);set($("visit-description"),venue.description);set($("visit-time"),fmt(visitRemaining));
+    $("visit-art").setAttribute("aria-label",venue.name);
+    F.art.drawVenue($("visit-art"),venue.id);
+    visit.showModal();sync();
+  });
+  function leaveVenue(){
+    closeVisit(visit,true);
+  }
+  $("visit-back").onclick=leaveVenue;
+  visit.addEventListener("cancel",event=>{event.preventDefault();leaveVenue();});
   const controls=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","Space","Enter","NumpadEnter","Escape"]);
   addEventListener("keydown",e=>{
-    if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey||$("guide").open||$("easter").open)return;
+    if(!controls.has(e.code)||e.altKey||e.ctrlKey||e.metaKey||$("guide").open||$("easter").open||visit.open)return;
     if(e.code==="Escape"){
       if(game.state.phase==="playing"||game.state.phase==="paused"){e.preventDefault();if(!e.repeat)mainAction();}return;
     }
@@ -155,6 +191,10 @@
   let previous=performance.now(),lastUI=0,visualTime=0;
   function frame(now){
     const delta=Math.min(.1,Math.max(0,(now-previous)/1000));previous=now;
+    if(visit.open&&document.hasFocus()){
+      visitRemaining=Math.max(0,visitRemaining-delta);set($("visit-time"),fmt(visitRemaining));
+      if(visitRemaining===0)leaveVenue();
+    }
     if(game.state.phase==="playing"){
       // Small fixed maximum substeps keep collision and pickup consistent on slower projectors.
       for(let left=delta;left>0;left-=1/60)game.tick(Math.min(left,1/60));

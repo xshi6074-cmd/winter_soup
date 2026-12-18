@@ -29,7 +29,7 @@
     });
   }
   // Glowing marker for an interactive easter egg spot: the egg's own picture floats over a glow pool.
-  function eggMarker(g,x,y,t,img){
+  function eggMarker(g,x,y,t,img,star=false){
     const c=g.c,bob=Math.round(Math.sin(t*2.4)*1.5);
     const glow=c.createRadialGradient(x,y,0,x,y,14);
     glow.addColorStop(0,"#ffdf8f70");glow.addColorStop(1,"#ffdf8f00");
@@ -42,6 +42,9 @@
     if(img&&img.complete&&img.naturalWidth){
       const w=8,h=Math.round(w*img.naturalHeight/img.naturalWidth);
       c.drawImage(img,Math.round(x-w/2),y-3+bob-h,w,h);
+    }else if(star){
+      g.p([[x,y-20+bob],[x+2,y-15+bob],[x+7,y-15+bob],[x+3,y-12+bob],[x+4,y-7+bob],[x,y-10+bob],[x-4,y-7+bob],[x-3,y-12+bob],[x-7,y-15+bob],[x-2,y-15+bob]],"#f5cc77");
+      g.r(x-1,y-15+bob,2,3,"#fff7d5");
     }
     for(let i=0;i<5;i++){const a=t*1.7+i*1.26,px=x+Math.cos(a)*10,py=y-7+Math.sin(a)*4;g.r(px-1,py,3,1,"#fff3bb");g.r(px,py-1,1,3,"#fff3bb");}
   }
@@ -58,7 +61,7 @@
       this.labelNodes=new Map();
       this.cam={x:0,y:0};this.origin={x:0,y:0};this.lastT=null;this.lastState=null;
       this.eggImages=new Map();
-      for(const egg of Feast.easterEggs){
+      for(const egg of [...Feast.easterEggs,...Feast.boosters]){
         if(!egg.image)continue;
         const img=new Image();img.src=egg.image;this.eggImages.set(egg.id,img);
       }
@@ -78,14 +81,15 @@
       this.visible=new Set();
       // Camera follows the midpoint of the players, clamped to the world.
       const px=s.players.reduce((a,p)=>a+p.x,0)/s.players.length,py=s.players.reduce((a,p)=>a+p.y,0)/s.players.length;
-      const tx=Math.max(0,Math.min(L.width-vw,px-vw/2)),ty=Math.max(0,Math.min(L.height-vh,py-vh/2));
+      const tx=Math.max(L.left,Math.min(L.left+L.width-vw,px-vw/2));
+      const ty=Math.max(L.top,Math.min(L.top+L.height-vh,py-vh/2));
       const ease=s===this.lastState?1-Math.pow(.001,dt):1;
       this.lastState=s;
       this.cam.x+=(tx-this.cam.x)*ease;this.cam.y+=(ty-this.cam.y)*ease;
       if(Math.abs(tx-this.cam.x)<.05)this.cam.x=tx;if(Math.abs(ty-this.cam.y)<.05)this.cam.y=ty;
       this.origin.x=Math.round(this.cam.x);this.origin.y=Math.round(this.cam.y);
       c.save();c.translate(-this.origin.x,-this.origin.y);
-      c.drawImage(this.floor,0,0);
+      c.drawImage(this.floor,L.left,L.top);
       const actors=[...this.objects];
       L.tables.forEach((loc,i)=>{
         const key=i+":"+s.served;
@@ -93,14 +97,18 @@
         actors.push(this.tables.get(key));
         this.label("table"+i,"餐桌",loc.x,loc.y-23,"table");
       });
-      const fireSpot=s.wood && L.woodSpots[s.wood.index];
-      if(fireSpot && s.wood.wait<=0 && s.items.some(i=>i.status==="cooking")){
-        if(s.phase==="playing")this.label("firewood","柴火",fireSpot.x,fireSpot.y-10,"");
-        actors.push({y:fireSpot.y,draw:g=>{
-          g.e(fireSpot.x,fireSpot.y+1,10,3,"#c9b78d");A.log(g,fireSpot.x,fireSpot.y);
-          for(let i=0;i<3;i++){let a=t+i*2;const x=fireSpot.x+Math.cos(a)*9,y=fireSpot.y-4+Math.sin(a)*4;g.r(x-1,y,3,1,"#fff3bb");g.r(x,y-1,1,3,"#fff3bb");}
+      const cooking=s.items.some(i=>i.status==="cooking");
+      for(const booster of s.boosters){
+        if(!booster.spot)continue;
+        const def=booster.def,[x,y]=booster.spot;
+        if(def.kind==="wood"&&!cooking)continue;
+        this.label(booster.labelId,def.name,x,y-18,"ready");
+        actors.push({y,draw:g=>{
+          if(def.kind==="wood"){g.e(x,y+1,10,3,"#c9b78d");A.log(g,x,y);g.r(x-1,y-11+Math.round(Math.sin(t*3)),2,2,"#fff4bc");}
+          else eggMarker(g,x,y,t,this.eggImages.get(def.id),def.id==="stella");
         }});
       }
+      for(const venue of Feast.venues)this.label(venue.id,venue.name,venue.x,venue.y-51,"table");
       for(const item of s.items){
         this.label("station-"+item.id,item.name,item.x,item.labelY,item.status==="available"?"ready":"");
         if(item.status==="available"){

@@ -24,4 +24,12 @@ button{font:inherit;cursor:pointer;color:inherit;border:0;transition:background 
 }
 .brand .game-release{color:var(--muted);font-size:11px;letter-spacing:.02em;line-height:1.4;margin-top:4px}
 #release-version{color:var(--gold);font-family:var(--mono)}
+.result .dialog-actions{flex-wrap:wrap}
+.venue-visit{width:min(92vw,660px);max-height:92vh;overflow:auto}
+.venue-visit::backdrop{background:#0a1324c9}
+.venue-visit header,.venue-visit footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.venue-visit header span,.venue-visit footer span{font-size:12px;color:var(--muted)}
+.venue-visit header b{font-family:var(--mono);color:var(--gold)}
+.venue-visit canvas{display:block;width:100%;height:auto;border:1px solid var(--line);margin:14px 0 10px}
+.venue-visit footer{margin-top:14px}
 @media(max-width:600px){.brand .game-release{font-size:10px}}

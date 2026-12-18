@@ -3,5 +3,5 @@
 Feast.items.push(
   {id:"dumplings",name:"冬至饺子",art:"dumplings",x:190,y:253,labelY:210,readyAt:0,enabled:true},
   {id:"riceballs",name:"暖心汤圆",art:"riceballs",x:834,y:253,labelY:210,readyAt:55,enabled:true},
-  {id:"wine",name:"桂花冬酿",art:"wine",x:512,y:573,labelY:528,readyAt:205,enabled:true}
+  {id:"wine",name:"桂花冬酿",art:"wine",x:512,y:573,labelY:528,readyAt:215,enabled:true}
 );

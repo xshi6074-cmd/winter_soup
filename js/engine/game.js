@@ -32,12 +32,12 @@
       this.modules=[...F.obstacles,...F.events,...F.objectives,...F.mechanisms].filter(m=>m.enabled!==false);
       this.disabled=new Set();
       const roster=this.roster;
-      this.state={phase:"ready",elapsed:0,remaining:F.level.roundSeconds,served:0,
+      this.state={phase:"ready",exploring:false,elapsed:0,remaining:F.level.roundSeconds,served:0,
         players:Array.from({length:this.mode},(_,i)=>({slot:i+1,...F.level.spawns[i],
           character:roster[(this.selection+i)%roster.length],carry:null,cooldown:0,buffs:{},slow:0,grace:0,
           face:1,moving:false,walk:0,nearEdge:false})),
         items:F.items.filter(i=>i.enabled!==false).map(i=>({...i,status:i.readyAt>0?"cooking":"available",wait:i.readyAt})),
-        winds:[],flashes:[],events:[],toast:null,edgeHintTime:0,wood:null,woodCount:0,eggFound:[],eggInside:{}
+        winds:[],flashes:[],events:[],toast:null,edgeHintTime:0,boosters:[],woodCount:0,eggCount:0,eggFound:[],eggInside:{},venueDoor:null
       };
       this.schedule=F.events.filter(e=>e.enabled!==false).flatMap(event=>event.starts.map(start=>({event,start,triggered:false}))).sort((a,b)=>a.start-b.start);
       for(const module of F.obstacles.filter(o=>o.enabled!==false))this.run(module,()=>module.update?.(this,0));
@@ -45,13 +45,23 @@
     }
     setMode(n){if(this.state.phase==="ready"){this.mode=n;this.reset();}}
     cycle(){if(this.state.phase==="ready"){this.selection=(this.selection+1)%this.roster.length;this.reset();}}
-    start(){this.reset();this.state.phase="playing";this.notify("走到饺子摊前取菜，送到任意一张餐桌",4);this.emit("round:start");this.emit("state:change");}
+    start(){this.reset();this.state.phase="playing";this.notify("三分钟开席！先取饺子，沿途拾柴催菜",4);this.emit("round:start");this.emit("state:change");}
     pause(){if(this.state.phase!=="playing")return;this.keys.clear();this.state.phase="paused";this.emit("state:change");}
     resume(){if(this.state.phase!=="paused")return;this.keys.clear();this.state.phase="playing";this.emit("state:change");}
     finish(won){
-      if(this.state.phase!=="playing")return;
+      if(this.state.phase!=="playing"||this.state.exploring)return;
       this.keys.clear();this.state.phase=won?"won":"lost";
       this.emit("round:end",{won});this.emit("state:change");
+    }
+    explore(){
+      const s=this.state;
+      if(s.phase!=="won")return;
+      s.exploring=true;
+      s.events=[];s.winds=[];
+      for(const p of s.players){p.slow=0;p.grace=0;}
+      this.keys.clear();s.phase="playing";
+      this.notify("饭后出去走走吧，沿着灯火就能找到回来的路。");
+      this.emit("state:change");
     }
     notify(text,ttl=2.3){this.state.toast={text,ttl};}
     hasRule(key){return this.state.events.some(e=>e.def.rules?.[key]);}
@@ -66,6 +76,7 @@
     canStand(x,y){
       const b=F.level.bounds;
       if(x<b.left||x>b.right||y<b.top||y>b.bottom)return false;
+      if(F.level.ponds.some(p=>((x-p.x)/p.rx)**2+((y-p.y)/p.ry)**2<1))return false;
       return !F.level.solids.some(r=>x>r.x-2&&x<r.x+r.w+2&&y>r.y-1&&y<r.y+r.h+2);
     }
     move(p,dt){
@@ -106,10 +117,18 @@
       const item=s.items.find(i=>i.status==="available"&&Math.hypot(p.x-i.x,p.y-i.y)<13);
       if(item){item.status="carried";p.carry=item.id;this.notify("已取"+item.name+" · 送回中央餐桌");this.emit("item:picked",{player:p,item});}
     }
+    advanceCooking(seconds){
+      for(const item of this.state.items){
+        if(item.status!=="cooking")continue;
+        item.wait=Math.max(0,item.wait-seconds);
+        if(item.wait===0){
+          item.status="available";this.notify(item.name+"备好啦！快去取菜");this.emit("item:ready",{item});
+        }
+      }
+    }
     nextEvent(){return this.schedule.find(e=>!e.triggered&&!this.disabled.has(e.event));}
-    tick(dt){
+    advanceRoundClock(dt){
       const s=this.state;
-      if(s.phase!=="playing"||dt<=0)return;
       const previous=s.elapsed;s.elapsed=Math.min(F.level.roundSeconds,s.elapsed+dt);s.remaining=Math.max(0,F.level.roundSeconds-s.elapsed);
       this.emit("time:tick",{previous,elapsed:s.elapsed,dt});
       for(const plan of this.schedule){
@@ -123,21 +142,27 @@
         this.emit("event:end",{event:e.def});return false;
       });
       if(s.remaining<=0){this.finish(false);return;}
+      this.advanceCooking(dt);
+    }
+    tick(dt){
+      const s=this.state;
+      if(s.phase!=="playing"||dt<=0)return;
+      if(s.exploring)this.emit("explore:tick",{dt});
+      else this.advanceRoundClock(dt);
+      if(s.phase!=="playing")return;
       if(s.toast && (s.toast.ttl-=dt)<=0)s.toast=null;
       s.edgeHintTime=Math.max(0,s.edgeHintTime-dt);
       s.flashes=s.flashes.filter(f=>(f.ttl-=dt)>0);
-      for(const item of s.items){
-        if(item.status==="cooking" && (item.wait-=dt)<=0){
-          item.status="available";item.wait=0;this.notify(item.name+"备好啦！快去取菜");this.emit("item:ready",{item});
-        }
-      }
       for(const p of s.players){
         p.cooldown=Math.max(0,p.cooldown-dt);p.slow=Math.max(0,p.slow-dt);p.grace=Math.max(0,p.grace-dt);
         for(const [id,b] of Object.entries(p.buffs)){if((b.time-=dt)<=0)delete p.buffs[id];}
-        this.move(p,dt);this.serve(p);if(s.phase!=="playing")return;
+        this.move(p,dt);
+        if(!s.exploring)this.serve(p);
+        if(s.phase!=="playing")return;
         this.emit("player:step",{player:p,dt});
+        if(s.phase!=="playing")return;
       }
-      for(const o of F.obstacles){if(o.enabled!==false&&!this.disabled.has(o))this.run(o,()=>o.update?.(this,dt));}
+      if(!s.exploring)for(const o of F.obstacles){if(o.enabled!==false&&!this.disabled.has(o))this.run(o,()=>o.update?.(this,dt));}
       for(const egg of F.easterEggs){
         if(egg.enabled===false)continue;
         const found=s.eggFound.includes(egg.id);
@@ -150,7 +175,14 @@
           this.emit("easter:found",{player,egg});
         }
         s.eggInside[egg.id]=inside;
+        if(s.phase!=="playing")return;
       }
+      const door=F.venues.find(venue=>s.players.some(p=>venue.atDoor(p)));
+      if(door && door!==s.venueDoor){
+        s.venueDoor=door;
+        this.pause();
+        this.emit("venue:entered",{venue:door});
+      }else s.venueDoor=door;
     }
   }
   F.Game=Game;

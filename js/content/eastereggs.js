@@ -1,18 +1,22 @@
-// Easter eggs: interactive spots scattered over the map. Walk into the glowing marker to trigger.
-//   id, name     unique id and the map label
-//   x, y         world coordinates; radius is the trigger distance
-//   image        picture shown in the dialog (put files in assets/)
-//   title, lines dialog heading and paragraphs
-//   once         true = triggers only once per round; false = re-triggers when stepped on again
-//   effect(game, player)  optional extra effect, e.g. game.buff(player, "haste", 3, 1.5)
-Feast.easterEggs.push(
-  {id:"yaji",name:"雅集",x:620,y:285,radius:24,image:"assets/yaji.png",
-   title:"雅集",
-   lines:["雪夜雅集，曲水流觞。","据说联络部的前辈们每年冬至都会在这座楼前聚一次，写字、温酒、分饺子。"],
-   once:false,enabled:true},
-  {id:"qiaoqiao",name:"此处有蹊跷",x:200,y:520,radius:24,image:"assets/qiaoqiao.png",
-   title:"此处有蹊跷",
-   lines:["钻进松林深处，雪地上有一串不属于任何人的脚印……","脚印尽头是一坛去年藏下的冬酿！浑身忽然充满了力气。"],
-   once:true,enabled:true,
-   effect(game,player){game.buff(player,"haste",3,1.5);game.notify(player.slot+"P 脚下生风 · 疾行 3 秒");}}
-);
+(() => {
+  "use strict";
+  const central=[[235,295],[325,419],[418,270],[555,332],[690,438],[780,300],[645,540],
+    [401,570],[270,515],[914,405]];
+  const east=[[1040,270],[1100,510],[1210,175],[1355,430]];
+  const south=[[524,690],[172,805],[418,678],[785,810]];
+  const southeast=[[982,820],[1162,692],[1230,580],[1370,720]];
+  const north=[[212,-50],[455,-18],[866,-45],[1100,-28]];
+  const west=[[-332,125],[-125,80],[-182,260],[-280,410]];
+  const southwest=[[-90,498],[-240,605],[-330,762],[-195,825]];
+  const defaults={kind:"egg",radius:18,lead:5,respawn:95};
+  Feast.boosters.push(
+    {...defaults,id:"yaji",name:"雅集",routes:[central,south,west],image:"assets/yaji.png",
+      lines:["有人在便签上写了上句「窗外雪，碗里汤」，下句还空着。你捧着热碗想了一会儿，把笔递给笑得最开心的那位。"]},
+    {...defaults,id:"qiaoqiao",name:"此处存疑",routes:[central,southeast,north],image:"assets/qiaoqiao.png",
+      lines:["雪地里一串脚印绕着松树兜了半圈，尽头藏着一小坛桂花冬酿。坛盖上压着字条：「猜猜是谁埋的？」你循着笑声追了过去。"],
+      effect(game,player){game.buff(player,"haste",3,1.5);}},
+    {...defaults,id:"stella",name:"Stella Talk",routes:[central,east,southwest],
+      lines:["你捡起一张星形卡片，上面写着：「冬至的影子，到底有多长？」灯下两位同学正拿筷子比画，谁也没顾上碗里的汤圆。",
+        "桌边又挪出一张凳子。有人把热茶推过来：「你是怎么想的？」"]}
+  );
+})();

@@ -26,7 +26,7 @@
       <section class="venue panel" aria-label="冬至会场">
         <div class="venue-heading">
           <div class="venue-name"><canvas data-art="lantern" width="24" height="24"></canvas><h2>冬至会场</h2><span class="phase" id="phase">待开席</span></div>
-          <div class="clock" aria-label="剩余时间"><span data-icon="clock"></span><b id="time">04:00</b></div>
+          <div class="clock" aria-label="剩余时间"><span data-icon="clock"></span><b id="time">03:00</b></div>
         </div>
         <div class="world" id="world">
           <canvas id="scene" width="512" height="312" role="img" aria-label="雪中的冬至会场，冬至楼宇立于正中，摊位与餐桌散布四周。"></canvas>
@@ -37,7 +37,7 @@
               <canvas data-art="banquet" width="48" height="44"></canvas>
               <h2 id="result-title"></h2><p id="result-description"></p>
               <div id="result-stats"></div>
-              <div class="dialog-actions"><button class="gold-button" id="overlay-primary"></button><button class="soft-button" id="overlay-back">返回准备</button></div>
+              <div class="dialog-actions"><button class="gold-button" id="explore" hidden>自由探索</button><button class="gold-button" id="overlay-primary"></button><button class="soft-button" id="overlay-back">返回准备</button></div>
             </div>
           </div>
         </div>
@@ -64,15 +64,21 @@
     <div class="keybar"><div class="keybar-title"><span data-icon="keyboard"></span>操作指引</div><div id="key-hints"></div><span class="automatic"><i></i>靠近自动拾取与上菜</span></div>
   </main>
   <dialog id="guide" class="guide dialog"><div class="section-top"><h2><span class="section-icon" data-icon="book"></span>玩法说明</h2><button id="help-close" class="square-button" aria-label="关闭说明">×</button></div>    <div class="guide-row"><canvas data-art="banquet" width="48" height="44"></canvas><div><h3>一起备齐冬至宴</h3><p>在倒计时结束前，把清单里的三份物品送上中央餐桌。两名玩家共用一张清单。</p></div></div>
-    <h3>取菜与上菜</h3><p>走到已出锅的摊位前自动取菜，每人一次携带一份。将菜带回中央餐桌旁即可上菜。后两道菜陆续备好，捡起场地中发光的柴火可让它们提前出锅。</p>
+    <h3>三分钟备席</h3><p>靠近摊位自动取菜，每人一次一份，送到任意餐桌即可。冬酿慢火要煮 215 秒，路上记得添柴，每捆让所有在煮的菜提前 3 秒。</p>
     <h3>躲风与互助</h3><p>寒风的浅蓝色区域会让移速降至 25%，持续 2.6 秒。科协巧匠能疾行，联络使者能为身边的队友撑起暖灯。冬灯亮起时，全员加速，寒风暂歇。</p>
-    <h3>彩蛋</h3><p>会场里散落着发光的石碑，走近看看，也许会触发意想不到的彩蛋。</p>
+    <h3>彩蛋与新街</h3><p>雅集、此处存疑和 Stella Talk 在不同路口随机出现，每次各省 5 秒备餐时间。沿汤圆摊的路向东可逛冬至论道，再向东南到无用剧场；沿东侧餐桌向南可到孝昌农场。进门后开席倒计时暂停，可随时返回。</p>
     <div id="guide-keys"></div><button id="help-ok" class="gold-button">知道了</button>
+  </dialog>
+  <dialog id="venue-dialog" class="dialog venue-visit" aria-labelledby="visit-title">
+    <header><h2 id="visit-title"></h2><span>参观剩余 <b id="visit-time"></b></span></header>
+    <canvas id="visit-art" width="320" height="176" role="img" aria-describedby="visit-description"></canvas>
+    <p id="visit-description"></p>
+    <footer><span id="visit-note">开席倒计时已暂停</span><button class="gold-button" id="visit-back">返回会场</button></footer>
   </dialog>
   <dialog id="easter" class="guide dialog easter"><div class="section-top"><h2><span class="section-icon" data-icon="spark"></span><span id="easter-title"></span></h2><button id="easter-close" class="square-button" aria-label="关闭">×</button></div>
     <img id="easter-image" alt=""><div id="easter-lines"></div><button id="easter-ok" class="gold-button">收下</button>
   </dialog>
   <script src="js/namespace.js"></script>
   <script src="js/content/level.js"></script><script src="js/content/skills.js"></script><script src="js/content/characters.js"></script><script src="js/content/items.js"></script><script src="js/content/obstacles.js"></script><script src="js/content/events.js"></script><script src="js/content/objectives.js"></script>
-  <script src="js/content/firewood.js"></script><script src="js/content/eastereggs.js"></script><script src="js/engine/game.js"></script><script src="js/art/sprites.js"></script><script src="js/art/scenery.js"></script><script src="js/art/render.js"></script><script src="js/ui.js"></script>
+  <script src="js/content/firewood.js"></script><script src="js/content/eastereggs.js"></script><script src="js/content/venues.js"></script><script src="js/engine/game.js"></script><script src="js/art/sprites.js"></script><script src="js/art/scenery.js"></script><script src="js/art/venues.js"></script><script src="js/art/render.js"></script><script src="js/ui.js"></script>
 </body></html>
