@@ -108,7 +108,11 @@
           else eggMarker(g,x,y,t,this.eggImages.get(def.id),def.id==="stella");
         }});
       }
-      for(const venue of Feast.venues)this.label(venue.id,venue.name,venue.x,venue.y-51,"table");
+      for(const venue of Feast.venues){
+        // The office keeps its identity secret until someone steps inside.
+        const anonymous=venue.id==="meixx"&&!s.visitedVenues?.includes(venue.id);
+        this.label(venue.id,anonymous?"神秘办公室":venue.name,venue.x,venue.y-51,"table");
+      }
       for(const item of s.items){
         this.label("station-"+item.id,item.name,item.x,item.labelY,item.status==="available"?"ready":"");
         if(item.status==="available"){

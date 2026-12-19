@@ -263,7 +263,7 @@
     for(const venue of Feast.venues){
       add(venue.x,venue.y,(g,x,y)=>{
         g.r(x-34,y-29,68,30,"#614c47");g.r(x-32,y-27,64,26,"#9b7760");
-        const accent={forum:"#a55543",cinema:"#4c516e",farm:"#647b54",mind:"#4e7882"}[venue.id];
+        const accent={forum:"#a55543",cinema:"#4c516e",farm:"#647b54",mind:"#4e7882",meixx:"#a63c3c"}[venue.id];
         g.r(x-30,y-24,60,20,accent);
         for(const dx of [-23,14]){
           g.r(x+dx,y-19,10,10,"#e9c385");g.r(x+dx+4,y-19,2,10,"#796654");
@@ -278,8 +278,12 @@
         }else if(venue.id==="mind"){
           g.r(x-12,y-32,24,9,"#e8d8ac");
           g.l(x-8,y-29,x,y-29,"#46767a");g.l(x-2,y-26,x+6,y-26,"#46767a");
-        }else{
+        }else if(venue.id==="farm"){
           for(const dx of [29,36]){g.l(x+dx,y-10,x+dx-3,y+3,"#79664a");g.r(x+dx-5,y+2,5,2,"#617783");}
+        }else{
+          // meixx office: round red sign with a pale smiling face above the door.
+          g.e(x+22,y-36,7,7,"#c0392b");g.e(x+22,y-37,4,4,"#f3e2c8");
+          g.r(x+20,y-38,1,1,"#7a2e2e");g.r(x+24,y-38,1,1,"#7a2e2e");g.r(x+20,y-35,5,1,"#7a2e2e");
         }
         A.lantern(g,x-10,y-22,.55);
       });

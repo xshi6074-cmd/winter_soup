@@ -38,6 +38,7 @@
       for(const v of Feast.venues||[]){
         const x=X(v.x),y=Y(v.y);
         c.beginPath();c.moveTo(x-3,y);c.lineTo(x,y-3);c.lineTo(x+3,y);c.moveTo(x-2,y);c.lineTo(x-2,y+3);c.lineTo(x+2,y+3);c.lineTo(x+2,y);c.stroke();
+        v.known=v.id!=="meixx"||s.visitedVenues?.includes(v.id);
       }
       const pulse=.55+.45*Math.sin(t*3);
       for(const item of s.items){
@@ -81,7 +82,7 @@
         tag(4,8,"会场标识图 · 仅相对位置");
         for(const tb of L.tables)tag(X(tb.x)+4,Y(tb.y),"餐桌");
         for(const item of s.items)tag(X(item.x)+4,Y(item.y)-1,item.name);
-        for(const v of Feast.venues||[])tag(X(v.x)+5,Y(v.y),v.name);
+        for(const v of Feast.venues||[])tag(X(v.x)+5,Y(v.y),v.known?v.name:"神秘办公室");
         for(const [x,y,name] of active)tag(x+4,y+1,name);
         for(const p of s.players)tag(X(p.x)+5,Y(p.y),p.slot+"P");
       }else{

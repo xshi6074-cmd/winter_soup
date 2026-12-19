@@ -143,8 +143,61 @@
       for(let i=-4;i<6;i+=3)g.l(x+i,y-5,x+i-2,y-12,"#728748",2);
     }
   }
+  // The office keeps its own photo: the red portrait is the room's centerpiece.
+  const meixxImg=new Image();meixxImg.src="assets/meixx.jpg";
+  const portraitBuf=document.createElement("canvas");
+  function portrait(g,x,y,w,h){
+    g.r(x-4,y-4,w+8,h+8,"#6e2a2a");g.r(x-2,y-2,w+4,h+4,"#e6cf9d");
+    if(meixxImg.complete&&meixxImg.naturalWidth){
+      const sw=72,sh=Math.max(1,Math.round(sw*meixxImg.naturalHeight/meixxImg.naturalWidth));
+      portraitBuf.width=sw;portraitBuf.height=sh;
+      portraitBuf.getContext("2d").drawImage(meixxImg,0,0,sw,sh);
+      g.c.drawImage(portraitBuf,x,y,w,h);
+    }else{
+      g.r(x,y,w,h,"#b03333");g.e(x+w/2,y+h/2-4,11,12,"#f3e2c8");g.r(x+w/2-8,y+h/2+8,16,5,"#f3e2c8");
+    }
+  }
+  function meixx(g){
+    // Field office drawn in the farm visit's palette: bright sky, sun, layered hills, seedling rows.
+    g.r(0,0,320,176,"#c1d8d9");g.e(263,22,12,12,"#f5dd9e");
+    g.p([[0,61],[0,42],[36,26],[75,43],[128,19],[174,40],[225,23],[268,39],[305,27],[320,33],[320,67]],"#869f97");
+    g.p([[0,71],[0,53],[54,39],[99,55],[158,38],[204,54],[266,44],[320,57],[320,80]],"#729484");
+    g.r(0,67,320,109,"#aec29b");
+    for(let row=0;row<3;row++){
+      const y=126+row*16;
+      for(let x=-9+row*4;x<320;x+=19){
+        g.r(x+2,y+8,9,1,"#bbd2bc");g.l(x+5,y+9,x+1,y+4,"#658757");g.l(x+5,y+9,x+8,y+3,"#73935a");
+      }
+    }
+    // dirt path leading to the office deck
+    g.p([[140,176],[186,176],[232,108],[204,108]],"#c3aa79");
+    g.l(141,175,205,109,"#8f895e",2);
+    // wooden deck with a desk
+    g.r(56,96,228,13,"#8a6647");g.r(56,96,228,2,"#a9835e");
+    for(const x of [66,140,214,276])g.r(x,109,6,22,"#5f4630");
+    g.r(96,74,128,8,"#8a6647");g.r(96,74,128,2,"#a9835e");
+    g.r(102,82,5,16,"#5f4630");g.r(213,82,5,16,"#5f4630");
+    // lit monitor, mug and notes
+    g.r(112,46,54,34,"#232733");g.r(115,49,48,27,"#151a24");g.r(117,51,44,23,"#86b6cf");
+    for(let i=0;i<5;i++)g.l(120,70-i*4,132+i*7,60-i*3,"#d9ecf5");
+    g.r(134,78,10,4,"#232733");
+    g.r(182,64,12,10,"#c95f48");g.r(194,66,3,5,"#c95f48");g.r(183,65,10,2,"#8a3f33");
+    g.e(188,60,3,2,"#f3efe2");g.e(189,56,2,1,"#f3efe2");
+    g.r(202,66,24,6,"#d9b96b");g.r(204,68,20,1,"#7a5c2e");
+    for(let i=0;i<3;i++)g.r(146+i*8,66,6,6,i===1?"#f3dd8e":"#e9a08a");
+    // bookshelf against the hills
+    g.r(60,32,34,64,"#6f4f38");g.r(62,34,30,60,"#50392a");
+    const books=["#a95543","#517e85","#c9a45e","#7a6a94","#8a9a6a"];
+    for(let row=0;row<3;row++){g.r(63,38+row*20,26,2,"#6f4f38");
+      for(let i=0;i<3;i++)g.r(64+i*8,40+row*20-7+(i%2)*2,6,9-(i%2)*2,books[(i+row)%5]);}
+    // the red portrait stands on a signboard, watching the field
+    g.r(230,40,5,58,"#6f4f38");g.r(266,40,5,58,"#6f4f38");
+    portrait(g,228,34,46,54);
+    // red rug on the grass
+    g.e(160,152,48,10,"#93504a");g.e(160,152,36,7,"#7e3b3b");
+  }
   A.drawVenue=(canvas,id)=>{
     const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
-    ({forum,cinema,farm,mind})[id](new A.Pixels(ctx));
+    ({forum,cinema,farm,mind,meixx})[id](new A.Pixels(ctx));
   };
 })();
