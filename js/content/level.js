@@ -1,7 +1,7 @@
 // World coordinates stay fixed when adding streets beyond the original origin.
 Feast.level = {
   left:-416, top:-144, width:1856, height:1044, viewWidth:512, viewHeight:312,
-  roundSeconds:180, speed:34, carrySpeed:0.90,
+  roundSeconds:240, speed:34, carrySpeed:0.90,
   bounds:{left:-386, right:1410, top:-114, bottom:872},
   edgeHintDistance:12,
   ponds:[

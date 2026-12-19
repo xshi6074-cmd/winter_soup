@@ -45,7 +45,7 @@
     }
     setMode(n){if(this.state.phase==="ready"){this.mode=n;this.reset();}}
     cycle(){if(this.state.phase==="ready"){this.selection=(this.selection+1)%this.roster.length;this.reset();}}
-    start(){this.reset();this.state.phase="playing";this.notify("三分钟开席！先取饺子，沿途拾柴催菜",4);this.emit("round:start");this.emit("state:change");}
+    start(){this.reset();this.state.phase="playing";this.notify("四分钟开席！先取饺子，沿途拾柴催菜",4);this.emit("round:start");this.emit("state:change");}
     pause(){if(this.state.phase!=="playing")return;this.keys.clear();this.state.phase="paused";this.emit("state:change");}
     resume(){if(this.state.phase!=="paused")return;this.keys.clear();this.state.phase="playing";this.emit("state:change");}
     finish(won){
