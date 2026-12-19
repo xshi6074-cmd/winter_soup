@@ -1,7 +1,8 @@
 (() => {
   "use strict";
   const $=id=>document.getElementById(id);
-  const F=Feast,game=new F.Game(), renderer=new F.art.Renderer($("scene"),$("map-labels"));
+  const F=Feast,game=new F.Game(), renderer=new F.art.Renderer($("scene"),$("map-labels")), minimap=new F.art.Minimap($("minimap"));
+  minimap.canvas.addEventListener("click",()=>{minimap.toggle();minimap.canvas.title=minimap.expanded?"全图标识 · 点击收回":"小地图 · 点击展开全图";});
   const paths={
     download:'<path d="M12 3v11m-4-4 4 4 4-4M4 16v4h16v-4"/>',
     book:'<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/>',
@@ -236,6 +237,7 @@
     }
     if(game.state.phase==="ready"||game.state.phase==="playing")visualTime+=delta;
     renderer.draw(game,visualTime);
+    minimap.draw(game,renderer.cam,visualTime);
     if(now-lastUI>=80){sync();lastUI=now;}
     requestAnimationFrame(frame);
   }
