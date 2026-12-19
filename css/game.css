@@ -33,3 +33,4 @@ button{font:inherit;cursor:pointer;color:inherit;border:0;transition:background 
 .venue-visit canvas{display:block;width:100%;height:auto;border:1px solid var(--line);margin:14px 0 10px}
 .venue-visit footer{margin-top:14px}
 @media(max-width:600px){.brand .game-release{font-size:10px}}
+#update-status:not(:empty){margin:0 0 12px;color:var(--cream);font-size:14px}

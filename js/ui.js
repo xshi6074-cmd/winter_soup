@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id);
   const F=Feast,game=new F.Game(), renderer=new F.art.Renderer($("scene"),$("map-labels"));
   const paths={
+    download:'<path d="M12 3v11m-4-4 4 4 4-4M4 16v4h16v-4"/>',
     book:'<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/>',
     muted:'<path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6m0-6-5 6"/>',
     sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
@@ -27,6 +28,40 @@
   set($("release-type"),F.release.version.startsWith("0.")?"测试版":"正式版");
   set($("release-version"),F.release.version);
   set($("release-creator"),F.release.creator);
+  const updateButton = $("update");
+  const updateLabel = $("update-label");
+  const updateStatus = $("update-status");
+  let updateReady = false;
+  updateButton.onclick = async () => {
+    if (updateReady) {
+      if (!["ready", "lost", "won"].includes(game.state.phase) &&
+          !window.confirm("进入新版会结束当前这一局。现在进入吗？")) return;
+      location.reload();
+      return;
+    }
+    const endpoint = document.querySelector('meta[name="feast-local-update"]');
+    if (!endpoint) {
+      updateStatus.textContent = "请用「开始游戏.cmd」启动以更新版本。若仍看到此提示，请安装 Node.js 18 或更高版本后重新启动。";
+      return;
+    }
+    updateButton.disabled = true;
+    updateStatus.textContent = "正在从 GitHub 拉取活动分支…";
+    try {
+      const response = await fetch(endpoint.content, {
+        method: "POST", headers: { "X-Feast-Update": "1" }, cache: "no-store"
+      });
+      const result = await response.json();
+      updateStatus.textContent = result.message;
+      if (response.ok && result.state === "updated") {
+        updateReady = true;
+        updateLabel.textContent = updateButton.title = updateButton.ariaLabel = "进入新版";
+      }
+    } catch {
+      updateStatus.textContent = "无法连接本机启动器，请重新双击「开始游戏.cmd」。";
+    } finally {
+      updateButton.disabled = false;
+    }
+  };
   const fmt=n=>{const whole=Math.ceil(Math.max(0,n));return String(Math.floor(whole/60)).padStart(2,"0")+":"+String(whole%60).padStart(2,"0");};
   const create=(tag,cl,txt)=>{const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el;};
   const art=(id,cl,w=48,h=44,palette)=>{const el=create("canvas",cl);el.width=w;el.height=h;el.setAttribute("aria-hidden","true");F.art.icon(el,id,palette);return el;};

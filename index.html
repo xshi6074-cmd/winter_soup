@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <!-- local-launcher -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111c2e">
   <title>新雅冬至，开席！</title>
@@ -17,11 +18,13 @@
         </div>
       </div>
       <nav aria-label="游戏工具">
+        <button class="soft-button" id="update" aria-label="版本更新" title="版本更新"><span data-icon="download"></span><span id="update-label">版本更新</span></button>
         <button class="soft-button" id="help"><span data-icon="book"></span><span>玩法说明</span></button>
         <button class="square-button" id="audio" aria-label="开启音效" title="开启音效"><span data-icon="muted"></span></button>
         <button class="square-button" id="fullscreen" aria-label="全屏" title="全屏"><span data-icon="expand"></span></button>
       </nav>
     </header>
+    <p id="update-status" role="status" aria-live="polite"></p>
     <div class="layout">
       <section class="venue panel" aria-label="冬至会场">
         <div class="venue-heading">
