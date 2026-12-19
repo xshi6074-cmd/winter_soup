@@ -67,6 +67,13 @@
   A.log=(g,x,y)=>g.at(x,y,()=>{
     g.e(0,3,7,3,"#8c98a6");for(const [a,b] of [[-4,0],[-1,2],[0,-2]]){g.p([[a-2,b],[a+4,b-5],[a+7,b-4],[a+7,b-1],[a+1,b+4],[a-2,b+3]],"#765137");g.l(a,b,a+5,b-4,"#cb9c60",2);g.r(a-1,b+1,3,2,"#e9c38c");}
   });
+  A.harvest=(g,x,y)=>g.at(x,y,()=>{
+    g.p([[-7,-5],[7,-5],[5,2],[-5,2]],"#88603c");
+    g.r(-5,-3,10,4,"#c39759");g.r(-6,-5,12,2,"#e0b677");
+    g.e(-2,-7,3,2,"#d99053");g.e(3,-7,3,2,"#efd18c");
+    g.l(-2,-8,-4,-11,"#75914c",2);g.l(2,-8,5,-10,"#8da75a",2);
+    g.r(-3,-2,1,3,"#9c7345");g.r(2,-2,1,3,"#9c7345");
+  });
   A.actor=(g,x,y,id,face=1,step=0,palette)=>{
     const blue=id!=="envoy",base={dark:"#293448",hair:blue?"#403c40":"#483742",coat:blue?"#416b90":"#a04f52",light:blue?"#7aa3bf":"#dc8581",scarf:blue?"#e9b359":"#e9cd9c"};
     const {dark,hair,coat,light,scarf}=Object.assign(base,palette);

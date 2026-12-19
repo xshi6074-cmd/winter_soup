@@ -69,6 +69,7 @@
   </main>
   <dialog id="guide" class="guide dialog"><div class="section-top"><h2><span class="section-icon" data-icon="book"></span>玩法说明</h2><button id="help-close" class="square-button" aria-label="关闭说明">×</button></div>    <div class="guide-row"><canvas data-art="banquet" width="48" height="44"></canvas><div><h3>一起备齐冬至宴</h3><p>在倒计时结束前，把清单里的三份物品送上中央餐桌。两名玩家共用一张清单。</p></div></div>
     <h3>四分钟备席</h3><p>靠近摊位自动取菜，每人一次一份，送到任意餐桌即可。冬酿慢火要煮 215 秒，路上记得添柴，每捆让所有在煮的菜提前 3 秒。</p>
+    <h3>耕耘收获</h3><p>参观孝昌农场时，每位玩家每局可领取一份食物道具「耕耘收获」，单独携带，可同时运送菜品。带到任一仍在备餐的摊位取菜点即可自动消耗，让该摊位剩余备餐时间减少 20 秒，最少为零。已经出锅的摊位与餐桌不会消耗它；它不计入开席清单。</p>
     <h3>躲风与互助</h3><p>寒风的浅蓝色区域会让移速降至 25%，持续 2.6 秒。科协巧匠能疾行，联络使者能为身边的队友撑起暖灯。冬灯亮起时，全员加速，寒风暂歇。</p>
     <h3>彩蛋与新街</h3><p>雅集、此处存疑和 Stella Talk 在不同路口随机出现，每次各省 5 秒备餐时间。沿汤圆摊的路向东可逛冬至论道，再向东南到无用剧场；沿东侧餐桌向南可到孝昌农场。会场东南角尽头还有一间没挂名牌的办公室，只知道可以参观；推门之前，没人知道里面有什么。进门后开席倒计时暂停，可随时返回。</p>
     <div id="guide-keys"></div><button id="help-ok" class="gold-button">知道了</button>
@@ -77,6 +78,11 @@
     <header><h2 id="visit-title"></h2><span>参观剩余 <b id="visit-time"></b></span></header>
     <canvas id="visit-art" width="320" height="176" role="img" aria-describedby="visit-description"></canvas>
     <p id="visit-description"></p>
+    <section id="harvest-claim" hidden aria-label="领取耕耘收获">
+      <p>领取食物道具「耕耘收获」：每位玩家每局一份，单独携带。送到备餐中的摊位，可省 20 秒；请到农场门口领取。</p>
+      <div id="harvest-buttons" class="dialog-actions"></div>
+      <p id="harvest-message" role="status" aria-live="polite"></p>
+    </section>
     <footer><span id="visit-note">开席倒计时已暂停</span><button class="gold-button" id="visit-back">返回会场</button></footer>
   </dialog>
   <dialog id="easter" class="guide dialog easter"><div class="section-top"><h2><span class="section-icon" data-icon="spark"></span><span id="easter-title"></span></h2><button id="easter-close" class="square-button" aria-label="关闭">×</button></div>
@@ -84,5 +90,5 @@
   </dialog>
   <script src="js/namespace.js"></script>
   <script src="js/content/level.js"></script><script src="js/content/skills.js"></script><script src="js/content/characters.js"></script><script src="js/content/items.js"></script><script src="js/content/obstacles.js"></script><script src="js/content/events.js"></script><script src="js/content/objectives.js"></script>
-  <script src="js/content/firewood.js"></script><script src="js/content/eastereggs.js"></script><script src="js/content/venues.js"></script><script src="js/engine/game.js"></script><script src="js/art/sprites.js"></script><script src="js/art/scenery.js"></script><script src="js/art/venues.js"></script><script src="js/art/render.js"></script><script src="js/art/minimap.js"></script><script src="js/ui.js"></script>
+  <script src="js/content/firewood.js"></script><script src="js/content/eastereggs.js"></script><script src="js/content/venues.js"></script><script src="js/content/harvest.js"></script><script src="js/engine/game.js"></script><script src="js/art/sprites.js"></script><script src="js/art/scenery.js"></script><script src="js/art/venues.js"></script><script src="js/art/render.js"></script><script src="js/art/minimap.js"></script><script src="js/ui.js"></script>
 </body></html>

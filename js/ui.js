@@ -87,10 +87,10 @@
       name.append(create("span","player-badge "+(p.slot===2?"two":""),p.slot+"P"),document.createTextNode(c.name+" · "+c.role));
       text.append(name,create("div","player-note",skill.hint));top.append(art(c.art,"portrait",36,38,c.palette),text);
       const line=create("div","skill-line"),mark=create("span");mark.innerHTML=svg(c.skill);
-      const status=create("b");line.append(mark,document.createTextNode(skill.name),status);row.append(top,line);
+      const status=create("b"),food=create("div","player-note");line.append(mark,document.createTextNode(skill.name),status);row.append(top,line,food);
       if(s.players.length===1){const foot=create("div","skill-foot");foot.innerHTML='<span><kbd>空格</kbd> 发动技能</span>';foot.append(create("span","","冷却 "+skill.cooldown+" 秒"));row.append(foot);}
       $("players").append(row);
-      return status;
+      return {status,food};
     });
     $("key-hints").innerHTML=keyGroup(1)+(game.mode===2?keyGroup(2):"")+escapeHint;
     document.querySelector(".subtext").textContent="把 "+s.items.length+" 份开席物品送到任意一张餐桌";
@@ -112,7 +112,9 @@
     s.players.forEach((p,i)=>{
       const buff=p.character.skill==="ward"?p.buffs.shield:p.character.skill==="dash"?p.buffs.haste:null;
       const status=buff?"生效 "+Math.ceil(buff.time)+"s":p.cooldown>0?"冷却 "+Math.ceil(p.cooldown)+"s":"就绪";
-      set(cards[i],status);cards[i].style.color=buff?"#f4d18d":p.cooldown>0?"#a8b7cb":"";
+      set(cards[i].status,status);cards[i].status.style.color=buff?"#f4d18d":p.cooldown>0?"#a8b7cb":"";
+      cards[i].food.hidden=!p.harvest;
+      set(cards[i].food,p.harvest?"食物 · 耕耘收获（单独携带）":"");
     });
     const active=s.events[0],next=s.exploring?null:game.nextEvent(),evt=active?.def||next?.event;
     set($("event-name"),evt?.name||"冬夜安宁");set($("event-effect"),evt?.effect||"会场恢复平常的节奏");
@@ -159,7 +161,7 @@
     icon($("audio").firstElementChild,audioOn?"sound":"muted");
     $("audio").ariaLabel=$("audio").title=audioOn?"关闭音效":"开启音效";$("audio").setAttribute("aria-pressed",String(audioOn));beep(660);
   };
-  for(const [event,hz] of [["round:start",440],["item:picked",660],["wood:picked",550],["skill:used",780],["obstacle:contact",180],["item:delivered",880],["event:start",990],["easter:found",700],["round:end",523]])game.on(event,()=>{beep(hz);if(event==="item:delivered"||event==="round:end")beep(hz*1.25,.18,.13);});
+  for(const [event,hz] of [["round:start",440],["item:picked",660],["wood:picked",550],["skill:used",780],["obstacle:contact",180],["item:delivered",880],["event:start",990],["easter:found",700],["harvest:claimed",660],["harvest:delivered",880],["round:end",523]])game.on(event,()=>{beep(hz);if(event==="item:delivered"||event==="round:end")beep(hz*1.25,.18,.13);});
   $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$("fullscreen").title="请按 F11 切换全屏";}};
   document.addEventListener("fullscreenchange",()=>{$("fullscreen").ariaLabel=$("fullscreen").title=document.fullscreenElement?"退出全屏":"全屏";});
   $("single").onclick=()=>game.setMode(1);$("double").onclick=()=>game.setMode(2);$("cycle").onclick=()=>game.cycle();
@@ -194,12 +196,31 @@
   $("easter").addEventListener("cancel",event=>{event.preventDefault();leaveEgg();});
   const visit=$("venue-dialog");
   let visitRemaining=0;
+  function showHarvest(venue){
+    const panel=$("harvest-claim"),buttons=$("harvest-buttons");
+    panel.hidden=venue.id!=="farm"||F.harvest.enabled===false;
+    buttons.replaceChildren();set($("harvest-message"),"");
+    if(panel.hidden)return;
+    for(const player of game.state.players){
+      const button=create("button","soft-button");
+      button.disabled=!F.harvest.canClaim(game,player);
+      button.textContent=player.slot+"P · "+(player.harvestClaimed?"本局已领取":venue.atDoor(player)?"领取耕耘收获":"请先到农场门口");
+      button.onclick=()=>{
+        const claimed=F.harvest.claim(game,player);
+        showHarvest(venue);
+        set($("harvest-message"),claimed?player.slot+"P 已领取，返回会场后送到仍在备餐的摊位即可。":"暂时无法领取，请确认已到农场门口且本局尚未领取。");
+        sync();
+      };
+      buttons.append(button);
+    }
+  }
   game.on("venue:entered",(_game,{venue})=>{
     visitRemaining=venue.visitSeconds;
     set($("visit-note"),game.state.exploring?"离开后继续自由探索":"开席倒计时已暂停");
     set($("visit-title"),venue.name);set($("visit-description"),venue.description);set($("visit-time"),fmt(visitRemaining));
     $("visit-art").setAttribute("aria-label",venue.name);
     F.art.drawVenue($("visit-art"),venue.id);
+    showHarvest(venue);
     visit.showModal();sync();
   });
   function leaveVenue(){

@@ -117,9 +117,9 @@
       const item=s.items.find(i=>i.status==="available"&&Math.hypot(p.x-i.x,p.y-i.y)<13);
       if(item){item.status="carried";p.carry=item.id;this.notify("已取"+item.name+" · 送回中央餐桌");this.emit("item:picked",{player:p,item});}
     }
-    advanceCooking(seconds){
+    advanceCooking(seconds,target=null){
       for(const item of this.state.items){
-        if(item.status!=="cooking")continue;
+        if(item.status!=="cooking"||(target&&item!==target))continue;
         item.wait=Math.max(0,item.wait-seconds);
         if(item.wait===0){
           item.status="available";this.notify(item.name+"备好啦！快去取菜");this.emit("item:ready",{item});

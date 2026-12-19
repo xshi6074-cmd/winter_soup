@@ -135,10 +135,12 @@
           if(p.buffs.shield){g.c.globalAlpha=.45;g.e(x,y-12,12,17,"#ffe6a2");g.c.globalAlpha=1;g.l(x-9,y-21,x-6,y-25,"#ffeda6",2);g.r(x+10,y-17,1,10,"#fff3c2");}
           if(p.buffs.haste){for(let i=0;i<3;i++)g.r(x-p.face*(10+i*2),y-4-i*5,4+i,1,"#ffdc8e");}
           A.actor(g,x,y,p.character.art,p.face,p.moving?p.walk:0,p.character.palette);
+          if(p.harvest)A.harvest(g,x+11,y-5);
           if(p.slow>0)for(let i=0;i<3;i++)g.r(x-6+i*5,y-29+Math.sin(t*10+i)*2,2,2,"#dcffff");
         }});
         let label=p.slot+"P";
         if(p.carry)label+=" · "+s.items.find(i=>i.id===p.carry).name;
+        if(p.harvest)label+=" · 耕耘收获";
         this.label("p"+p.slot,label,x,y-29,"player "+(p.slot===2?"two":""));
       }
       if(!game.hasRule("calm"))for(const w of s.winds)actors.push({y:w.y+1,draw:g=>gust(g,w.x,w.y,t,w.id,w.radius,w.verticalScale)});
